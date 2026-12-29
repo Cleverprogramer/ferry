@@ -27,30 +27,30 @@ export class FerryError extends Error {
  * tuning. When omitted, `text` defaults to `content` and `html` defaults to
  * `content` for rich copies (`options === true`).
  */
-export interface RichCopyOptions {
+export interface RichCopyOptions extends OperationOptions {
   /** Markup written to the text/html slot */
   html?: string;
   /** Plain text written to the text/plain slot */
   text?: string;
-  /** Abort the operation before or while it runs */
-  signal?: AbortSignal;
   /** Force a strategy: 'auto' (default), 'async' (Clipboard API only), or 'fallback' (execCommand only) */
   prefer?: 'auto' | 'async' | 'fallback';
   /** Extra attempts after the first try fails (default 0) */
   retries?: number;
   /** Base delay in ms before a retry; doubles each attempt (default 100) */
   retryDelay?: number;
-  /** Overall deadline in ms across all attempts; rejects ABORTED when exceeded (default 0 = none) */
-  timeout?: number;
 }
 
 export type CopyOptions = boolean | RichCopyOptions;
 
 /** Options accepted by read-style APIs. */
-export interface ReadOptions {
-  /** Abort the operation before or while it runs */
+export interface OperationOptions {
+  /** Abort the operation before or while it runs. */
   signal?: AbortSignal;
+  /** Overall deadline in milliseconds. Zero or omitted disables the deadline. */
+  timeout?: number;
 }
+
+export type ReadOptions = OperationOptions;
 
 const abortError = (signal: AbortSignal): FerryError =>
   signal.reason instanceof FerryError
@@ -72,6 +72,33 @@ const raceAbort = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => 
     signal.addEventListener('abort', () => reject(abortError(signal)));
     promise.then(resolve, reject);
   });
+};
+
+/** Apply a deadline to the entire operation, including native promise resolution. */
+const withDeadline = async <T>(
+  options: OperationOptions,
+  operation: (signal?: AbortSignal) => Promise<T>,
+): Promise<T> => {
+  throwIfAborted(options.signal);
+  if (!options.timeout || !Number.isFinite(options.timeout) || options.timeout < 0) {
+    return raceAbort(operation(options.signal), options.signal);
+  }
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(options.signal?.reason);
+  options.signal?.addEventListener('abort', onAbort);
+  const timer = setTimeout(
+    () =>
+      controller.abort(
+        new FerryError('ABORTED', `ferry: operation timed out after ${options.timeout}ms`),
+      ),
+    options.timeout,
+  );
+  try {
+    return await raceAbort(operation(controller.signal), controller.signal);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onAbort);
+  }
 };
 
 /**
@@ -211,7 +238,7 @@ export const copyToClipboard = async (
  * Requires the async Clipboard API and read permission; rejects with a
  * descriptive Error where reading is unsupported or denied.
  */
-export const readText = async (options: ReadOptions = {}): Promise<string> => {
+const readTextImpl = async (options: ReadOptions = {}): Promise<string> => {
   throwIfAborted(options.signal);
 
   if (typeof navigator === 'undefined' || typeof navigator.clipboard?.readText !== 'function') {
@@ -239,7 +266,7 @@ export const readText = async (options: ReadOptions = {}): Promise<string> => {
  * Clipboard API with ClipboardItem support; rejects with INVALID_PAYLOAD
  * when no html slot is present.
  */
-export const readHtml = async (options: ReadOptions = {}): Promise<string> => {
+const readHtmlImpl = async (options: ReadOptions = {}): Promise<string> => {
   throwIfAborted(options.signal);
 
   if (
@@ -288,7 +315,7 @@ export const readHtml = async (options: ReadOptions = {}): Promise<string> => {
  * where image copying is unsupported, the payload is not an image,
  * or the browser denies the write.
  */
-export const copyImage = async (
+const copyImageImpl = async (
   source: Blob | string | (() => Promise<Blob>),
   options: ReadOptions & { type?: string } = {},
 ): Promise<void> => {
@@ -371,7 +398,7 @@ export const copyImage = async (
  * Overwrites the clipboard with an empty string, effectively wiping it.
  * Requires the async Clipboard API; rejects where unavailable.
  */
-export const clear = async (options: ReadOptions = {}): Promise<void> => {
+const clearImpl = async (options: ReadOptions = {}): Promise<void> => {
   throwIfAborted(options.signal);
 
   if (typeof navigator === 'undefined' || typeof navigator.clipboard?.writeText !== 'function') {
@@ -397,7 +424,11 @@ export const clear = async (options: ReadOptions = {}): Promise<void> => {
  * Pass `pretty = true` for 2-space indented output.
  * Throws INVALID_PAYLOAD for values JSON cannot represent (e.g. BigInt).
  */
-export const copyJson = async (value: unknown, pretty = false): Promise<void> => {
+export const copyJson = async (
+  value: unknown,
+  pretty = false,
+  options: RichCopyOptions = {},
+): Promise<void> => {
   let json: string;
   try {
     json = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value);
@@ -408,14 +439,17 @@ export const copyJson = async (value: unknown, pretty = false): Promise<void> =>
     );
   }
 
-  return copyToClipboard(json);
+  return copyToClipboard(json, options);
 };
 
 /**
  * Copies an Element's markup (outerHTML) as rich HTML content, so pasting
  * into rich editors preserves formatting while plain editors get the tags.
  */
-export const copyElement = async (element: Element): Promise<void> => {
+export const copyElement = async (
+  element: Element,
+  options: RichCopyOptions = {},
+): Promise<void> => {
   if (
     typeof element !== 'object' ||
     element === null ||
@@ -424,7 +458,7 @@ export const copyElement = async (element: Element): Promise<void> => {
     throw new FerryError('INVALID_PAYLOAD', 'ferry: copyElement expects a DOM Element');
   }
 
-  return copyToClipboard(element.outerHTML);
+  return copyToClipboard(element.outerHTML, options);
 };
 
 /**
@@ -433,7 +467,7 @@ export const copyElement = async (element: Element): Promise<void> => {
  * INVALID_PAYLOAD when no image is present and PERMISSION_DENIED or
  * UNSUPPORTED where reading fails or is unavailable.
  */
-export const readImage = async (options: ReadOptions = {}): Promise<Blob> => {
+const readImageImpl = async (options: ReadOptions = {}): Promise<Blob> => {
   throwIfAborted(options.signal);
 
   if (
@@ -473,7 +507,7 @@ export const readImage = async (options: ReadOptions = {}): Promise<Blob> => {
  * formats) and returns them as File objects, named clipboard-N.ext.
  * Returns an empty array when the clipboard holds only plain text.
  */
-export const readFiles = async (options: ReadOptions = {}): Promise<File[]> => {
+const readFilesImpl = async (options: ReadOptions = {}): Promise<File[]> => {
   throwIfAborted(options.signal);
 
   if (
@@ -584,7 +618,7 @@ export type ClipboardFormats = Record<string, Blob | string>;
  * Write one or more items using the browser's async Clipboard API.
  * Browsers may restrict the number of items or supported MIME types.
  */
-export const copyItems = async (
+const copyItemsImpl = async (
   items: readonly ClipboardFormats[],
   options: ReadOptions = {},
 ): Promise<void> => {
@@ -629,7 +663,7 @@ export const copyItems = async (
 export type ReadClipboardItem = Record<string, Blob>;
 
 /** Read every available representation while preserving clipboard item boundaries. */
-export const readClipboard = async (options: ReadOptions = {}): Promise<ReadClipboardItem[]> => {
+const readClipboardImpl = async (options: ReadOptions = {}): Promise<ReadClipboardItem[]> => {
   throwIfAborted(options.signal);
   if (typeof navigator === 'undefined' || typeof navigator.clipboard?.read !== 'function') {
     throw new FerryError('UNSUPPORTED', 'ferry: reading clipboard items is not supported');
@@ -674,3 +708,40 @@ export const parsePaste = (source: ClipboardEvent | DataTransfer | null): PasteC
     files: Array.from(data.files),
   };
 };
+
+/** Read text with optional cancellation and an overall deadline. */
+export const readText = (options: ReadOptions = {}): Promise<string> =>
+  withDeadline(options, (signal) => readTextImpl({ signal }));
+
+/** Read HTML with optional cancellation and an overall deadline. */
+export const readHtml = (options: ReadOptions = {}): Promise<string> =>
+  withDeadline(options, (signal) => readHtmlImpl({ signal }));
+
+/** Copy an image with optional cancellation and an overall deadline. */
+export const copyImage = (
+  source: Blob | string | (() => Promise<Blob>),
+  options: ReadOptions & { type?: string } = {},
+): Promise<void> =>
+  withDeadline(options, (signal) => copyImageImpl(source, { ...options, signal }));
+
+/** Clear the clipboard with optional cancellation and an overall deadline. */
+export const clear = (options: ReadOptions = {}): Promise<void> =>
+  withDeadline(options, (signal) => clearImpl({ signal }));
+
+/** Read an image with optional cancellation and an overall deadline. */
+export const readImage = (options: ReadOptions = {}): Promise<Blob> =>
+  withDeadline(options, (signal) => readImageImpl({ signal }));
+
+/** Read files with optional cancellation and an overall deadline. */
+export const readFiles = (options: ReadOptions = {}): Promise<File[]> =>
+  withDeadline(options, (signal) => readFilesImpl({ signal }));
+
+/** Write grouped MIME representations with optional cancellation and deadline. */
+export const copyItems = (
+  items: readonly ClipboardFormats[],
+  options: ReadOptions = {},
+): Promise<void> => withDeadline(options, (signal) => copyItemsImpl(items, { signal }));
+
+/** Read grouped MIME representations with optional cancellation and deadline. */
+export const readClipboard = (options: ReadOptions = {}): Promise<ReadClipboardItem[]> =>
+  withDeadline(options, (signal) => readClipboardImpl({ signal }));
