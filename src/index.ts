@@ -112,16 +112,27 @@ const withDeadline = async <T>(
  * document.execCommand('copy'). Rejects with an Error when copying fails
  * or the environment offers no clipboard support.
  */
-export const copyToClipboard = async (
+/** The strategy used by a successful clipboard write. */
+export type CopyStrategy = 'async-text' | 'async-items' | 'fallback';
+
+export interface CopyResult {
+  strategy: CopyStrategy;
+  attempts: number;
+}
+
+/** Copy content and report the successful strategy and number of attempts. */
+export const copyWithResult = async (
   content: string,
   options: CopyOptions = false,
-): Promise<void> => {
+): Promise<CopyResult> => {
   if (!isSupported()) {
     throw new FerryError('UNSUPPORTED', 'ferry: no clipboard support detected in this environment');
   }
 
   const richHtml = options === true;
   const explicit = typeof options === 'object' && options !== null ? options : {};
+
+  throwIfAborted(explicit.signal);
 
   // Combine the caller's signal with the optional timeout into one deadline.
   const deadline = new AbortController();
@@ -144,7 +155,7 @@ export const copyToClipboard = async (
   const preferAsync =
     explicit.prefer === 'auto' || explicit.prefer === 'async' || explicit.prefer === undefined;
 
-  const attempt = async (): Promise<void> => {
+  const attempt = async (): Promise<CopyStrategy> => {
     throwIfAborted(deadline.signal);
 
     if (
@@ -159,12 +170,12 @@ export const copyToClipboard = async (
           'text/plain': new Blob([text], { type: 'text/plain' }),
         }),
       ]);
-      return;
+      return 'async-items';
     }
 
     if (preferAsync && html === undefined && typeof navigator.clipboard?.writeText === 'function') {
       await navigator.clipboard.writeText(text);
-      return;
+      return 'async-text';
     }
 
     if (typeof document.execCommand !== 'function') {
@@ -203,6 +214,7 @@ export const copyToClipboard = async (
     if (!succeeded) {
       throw new FerryError('COPY_FAILED', 'ferry: execCommand("copy") fallback failed');
     }
+    return 'fallback';
   };
 
   const attempts = Math.max(0, Math.floor(explicit.retries ?? 0)) + 1;
@@ -211,8 +223,8 @@ export const copyToClipboard = async (
   try {
     for (let round = 0; round < attempts; round++) {
       try {
-        await raceAbort(attempt(), deadline.signal);
-        return;
+        const strategy = await raceAbort(attempt(), deadline.signal);
+        return { strategy, attempts: round + 1 };
       } catch (err) {
         const code = err instanceof FerryError ? err.code : undefined;
         const fatal = code === 'ABORTED' || code === 'UNSUPPORTED' || code === 'INVALID_PAYLOAD';
@@ -227,10 +239,19 @@ export const copyToClipboard = async (
         }
       }
     }
+    throw new FerryError('COPY_FAILED', 'ferry: no copy attempts were made');
   } finally {
     clearTimeout(timeoutId);
     explicit.signal?.removeEventListener('abort', onOuterAbort);
   }
+};
+
+/** Copy content to the clipboard. */
+export const copyToClipboard = async (
+  content: string,
+  options: CopyOptions = false,
+): Promise<void> => {
+  await copyWithResult(content, options);
 };
 
 /**

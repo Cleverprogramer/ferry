@@ -407,3 +407,15 @@ await readText({ signal: controller.signal, timeout: 1500 });
 await copyJson({ hello: 'world' }, true, { timeout: 1500 });
 await copyElement(element, { timeout: 1500 });
 ```
+
+### Copy strategy results
+
+Use `copyWithResult` when you need to know which strategy completed a copy.
+It accepts the same options as `copyToClipboard`.
+
+```ts
+import { copyWithResult } from 'ferry';
+
+const { strategy, attempts } = await copyWithResult('hello', { retries: 2 });
+console.log(strategy, attempts); // 'async-text', 'async-items', or 'fallback'
+```
