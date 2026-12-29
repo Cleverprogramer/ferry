@@ -9,6 +9,8 @@ export interface UseClipboardOptions {
 export interface UseClipboardReturn {
   /** Copy text (or rich HTML via options); resolves true on success. */
   copy: (content: string, options?: CopyOptions) => Promise<boolean>;
+  /** Reactive: true while any copy is in progress. */
+  loading: Ref<boolean>;
   /** Reactive: true after a successful copy; auto-resets after copiedTimeout. */
   copied: Ref<boolean>;
   /** Reactive: the last rejection surfaced by the copy attempt, if any. */
@@ -34,6 +36,8 @@ export function useClipboard({
   copiedTimeout = 2000,
 }: UseClipboardOptions = {}): UseClipboardReturn {
   const copied = ref(false);
+  const loading = ref(false);
+  let pending = 0;
   const error = ref<Error | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,6 +47,8 @@ export function useClipboard({
   };
 
   const copy = async (content: string, options?: CopyOptions): Promise<boolean> => {
+    pending++;
+    loading.value = true;
     try {
       await copyToClipboard(content, options);
       copied.value = true;
@@ -56,8 +62,11 @@ export function useClipboard({
       copied.value = false;
       error.value = err as Error;
       return false;
+    } finally {
+      pending--;
+      loading.value = pending > 0;
     }
   };
 
-  return { copy, copied, error, reset };
+  return { copy, copied, loading, error, reset };
 }

@@ -105,3 +105,18 @@ describe('useClipboard (vue) options passthrough', () => {
     expect(error.value?.message).toBe('always down');
   });
 });
+
+it('tracks overlapping copies in Vue loading state', async () => {
+  const finishes: Array<() => void> = [];
+  setClipboard({ writeText: () => new Promise<void>((resolve) => finishes.push(resolve)) });
+  const { copy, loading } = useClipboard({ copiedTimeout: 0 });
+  const first = copy('a');
+  const second = copy('b');
+  expect(loading.value).toBe(true);
+  finishes[0]();
+  await first;
+  expect(loading.value).toBe(true);
+  finishes[1]();
+  await second;
+  expect(loading.value).toBe(false);
+});

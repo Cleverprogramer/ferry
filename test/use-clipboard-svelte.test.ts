@@ -62,3 +62,18 @@ describe('useClipboard (svelte)', () => {
     expect(get(copied)).toBe(true);
   });
 });
+
+it('tracks overlapping copies in Svelte loading state', async () => {
+  const finishes: Array<() => void> = [];
+  setClipboard({ writeText: () => new Promise<void>((resolve) => finishes.push(resolve)) });
+  const { copy, loading } = useClipboard({ copiedTimeout: 0 });
+  const first = copy('a');
+  const second = copy('b');
+  expect(get(loading)).toBe(true);
+  finishes[0]();
+  await first;
+  expect(get(loading)).toBe(true);
+  finishes[1]();
+  await second;
+  expect(get(loading)).toBe(false);
+});
