@@ -32,10 +32,16 @@ describe('copyWithResult', () => {
   });
   it('reports the legacy fallback', async () => {
     install({ writeText: async () => {} });
+    const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
     Object.defineProperty(document, 'execCommand', { configurable: true, value: () => true });
-    expect(await copyWithResult('x', { prefer: 'fallback' })).toEqual({
-      strategy: 'fallback',
-      attempts: 1,
-    });
+    try {
+      expect(await copyWithResult('x', { prefer: 'fallback' })).toEqual({
+        strategy: 'fallback',
+        attempts: 1,
+      });
+    } finally {
+      if (original) Object.defineProperty(document, 'execCommand', original);
+      else Reflect.deleteProperty(document, 'execCommand');
+    }
   });
 });
