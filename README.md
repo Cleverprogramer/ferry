@@ -419,3 +419,10 @@ import { copyWithResult } from 'ferry';
 const { strategy, attempts } = await copyWithResult('hello', { retries: 2 });
 console.log(strategy, attempts); // 'async-text', 'async-items', or 'fallback'
 ```
+
+### Browser test coverage
+
+Run `bunx playwright install chromium firefox webkit` followed by
+`bun run test:e2e`. Chromium runs the full clipboard suite. Firefox and WebKit
+run the cross-browser gesture, paste and controlled clipboard tests because
+clipboard permission grants differ across engines.
