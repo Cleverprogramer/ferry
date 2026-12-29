@@ -102,3 +102,26 @@ describe('useClipboard options passthrough', () => {
     expect(result.current.copied).toBe(false);
   });
 });
+
+it('tracks overlapping copies in React loading state', async () => {
+  const finishes: Array<() => void> = [];
+  setClipboard({ writeText: () => new Promise<void>((resolve) => finishes.push(resolve)) });
+  const { result } = renderHook(() => useClipboard({ copiedTimeout: 0 }));
+  let first!: Promise<boolean>;
+  let second!: Promise<boolean>;
+  act(() => {
+    first = result.current.copy('a');
+    second = result.current.copy('b');
+  });
+  expect(result.current.loading).toBe(true);
+  await act(async () => {
+    finishes[0]();
+    await first;
+  });
+  expect(result.current.loading).toBe(true);
+  await act(async () => {
+    finishes[1]();
+    await second;
+  });
+  expect(result.current.loading).toBe(false);
+});

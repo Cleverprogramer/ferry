@@ -220,7 +220,7 @@ Read-style APIs accept `{ signal }` for cancellation, and every API rejects with
 
 ## Framework adapters
 
-All three hooks share one contract: `copy(content, options?)` returning `Promise<boolean>`, reactive `copied`, reactive `error`, and `reset()`. Options (including `retries` and `timeout`) pass straight through to the core.
+All three hooks share one contract: `copy(content, options?)` returning `Promise<boolean>`, reactive `copied`, reactive `loading`, reactive `error`, and `reset()`. Options (including `retries` and `timeout`) pass straight through to the core.
 
 ### React (optional)
 
@@ -393,3 +393,5 @@ editor.addEventListener('paste', (event) => {
   console.log(text, html, files);
 });
 ```
+
+The adapters keep `loading` true until all overlapping copy calls settle.
