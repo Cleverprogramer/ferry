@@ -624,3 +624,32 @@ export const copyItems = async (
     throw new FerryError('PERMISSION_DENIED', 'ferry: clipboard items could not be written');
   }
 };
+
+/** MIME representations of one item returned by readClipboard. */
+export type ReadClipboardItem = Record<string, Blob>;
+
+/** Read every available representation while preserving clipboard item boundaries. */
+export const readClipboard = async (options: ReadOptions = {}): Promise<ReadClipboardItem[]> => {
+  throwIfAborted(options.signal);
+  if (typeof navigator === 'undefined' || typeof navigator.clipboard?.read !== 'function') {
+    throw new FerryError('UNSUPPORTED', 'ferry: reading clipboard items is not supported');
+  }
+
+  try {
+    const items = await raceAbort(navigator.clipboard.read(), options.signal);
+    return await raceAbort(
+      Promise.all(
+        items.map(async (item) => {
+          const entries = await Promise.all(
+            item.types.map(async (type) => [type, await item.getType(type)] as const),
+          );
+          return Object.fromEntries(entries);
+        }),
+      ),
+      options.signal,
+    );
+  } catch (err) {
+    if (err instanceof FerryError) throw err;
+    throw new FerryError('PERMISSION_DENIED', 'ferry: clipboard items could not be read');
+  }
+};
