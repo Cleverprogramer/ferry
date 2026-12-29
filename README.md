@@ -364,3 +364,17 @@ await copyItems([{ 'text/plain': 'Hello', 'text/html': '<b>Hello</b>' }]);
 ```
 
 Pass `{ signal }` as the second argument to cancel waiting for the write.
+
+### Read all clipboard formats
+
+`readClipboard({ signal? })` returns an array of items. Each item maps MIME
+types to blobs, preserving the grouping provided by the browser.
+
+```ts
+import { readClipboard } from 'ferry';
+
+for (const item of await readClipboard()) {
+  const html = await item['text/html']?.text();
+  console.log(Object.keys(item), html);
+}
+```
