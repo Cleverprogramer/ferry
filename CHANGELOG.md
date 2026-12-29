@@ -1,5 +1,11 @@
 # ferry
 
+## 0.10.0
+
+### Minor Changes
+
+- [#130](https://github.com/Cleverprogramer/ferry/pull/130) [`ea926ae`](https://github.com/Cleverprogramer/ferry/commit/ea926ae1ebd7d744266699a0e2c699fd010c5e59) Thanks [@Cleverprogramer](https://github.com/Cleverprogramer)! - Add `copyItems` for writing grouped MIME representations with cancellation.
+
 ## 0.9.1
 
 ### Patch Changes
