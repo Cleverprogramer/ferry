@@ -653,3 +653,24 @@ export const readClipboard = async (options: ReadOptions = {}): Promise<ReadClip
     throw new FerryError('PERMISSION_DENIED', 'ferry: clipboard items could not be read');
   }
 };
+
+/** Content available synchronously during a paste event. */
+export interface PasteContent {
+  text: string;
+  html: string;
+  files: File[];
+}
+
+/**
+ * Extract clipboard data from a paste event or its DataTransfer.
+ * Call during the event handler while clipboardData is available.
+ */
+export const parsePaste = (source: ClipboardEvent | DataTransfer | null): PasteContent => {
+  const data = source && 'clipboardData' in source ? source.clipboardData : source;
+  if (!data) return { text: '', html: '', files: [] };
+  return {
+    text: data.getData('text/plain'),
+    html: data.getData('text/html'),
+    files: Array.from(data.files),
+  };
+};
