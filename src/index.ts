@@ -576,3 +576,51 @@ export const queryPermission = async (
     return 'unsupported';
   }
 };
+
+/** One clipboard item, with a value for each MIME representation. */
+export type ClipboardFormats = Record<string, Blob | string>;
+
+/**
+ * Write one or more items using the browser's async Clipboard API.
+ * Browsers may restrict the number of items or supported MIME types.
+ */
+export const copyItems = async (
+  items: readonly ClipboardFormats[],
+  options: ReadOptions = {},
+): Promise<void> => {
+  throwIfAborted(options.signal);
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.clipboard?.write !== 'function' ||
+    typeof ClipboardItem !== 'function'
+  ) {
+    throw new FerryError('UNSUPPORTED', 'ferry: writing clipboard items is not supported');
+  }
+  if (
+    !Array.isArray(items) ||
+    !items.length ||
+    items.some((item) => !item || !Object.keys(item).length)
+  ) {
+    throw new FerryError('INVALID_PAYLOAD', 'ferry: provide at least one non-empty clipboard item');
+  }
+
+  try {
+    const nativeItems = items.map((item) => {
+      const formats: Record<string, Blob> = {};
+      for (const [type, value] of Object.entries(item)) {
+        if (typeof value !== 'string' && !(value instanceof Blob)) {
+          throw new FerryError(
+            'INVALID_PAYLOAD',
+            'ferry: clipboard values must be strings or blobs',
+          );
+        }
+        formats[type] = typeof value === 'string' ? new Blob([value], { type }) : value;
+      }
+      return new ClipboardItem(formats);
+    });
+    await raceAbort(navigator.clipboard.write(nativeItems), options.signal);
+  } catch (err) {
+    if (err instanceof FerryError) throw err;
+    throw new FerryError('PERMISSION_DENIED', 'ferry: clipboard items could not be written');
+  }
+};
