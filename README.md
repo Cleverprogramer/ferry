@@ -378,3 +378,18 @@ for (const item of await readClipboard()) {
   console.log(Object.keys(item), html);
 }
 ```
+
+### Handle a paste event
+
+`parsePaste` reads the text, HTML and files already supplied by a paste event.
+Call it synchronously in the handler. The caller decides whether to prevent
+the browser's default paste behavior.
+
+```ts
+import { parsePaste } from 'ferry';
+
+editor.addEventListener('paste', (event) => {
+  const { text, html, files } = parsePaste(event);
+  console.log(text, html, files);
+});
+```
