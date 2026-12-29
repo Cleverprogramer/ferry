@@ -16,5 +16,9 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60000,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'firefox', testMatch: '**/cross-browser.pw.ts', use: { browserName: 'firefox' } },
+    { name: 'webkit', testMatch: '**/cross-browser.pw.ts', use: { browserName: 'webkit' } },
+  ],
 });
