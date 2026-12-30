@@ -8,7 +8,7 @@ const budgets: Array<[string, number]> = [
   ['dist/react.cjs', 5120],
   ['dist/svelte.js', 4096],
   ['dist/svelte.cjs', 5120],
-  ['dist/ferry.global.js', 5120],
+  ['dist/ferry.global.js', 5376],
 ];
 
 let failed = false;

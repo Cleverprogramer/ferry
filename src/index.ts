@@ -376,7 +376,8 @@ const copyImageImpl = async (
     try {
       await navigator.clipboard.write([new ClipboardItem({ [type]: promise })]);
       return;
-    } catch {
+    } catch (err) {
+      if (err instanceof FerryError) throw err;
       throw new FerryError(
         'PERMISSION_DENIED',
         'ferry: the clipboard rejected this image payload or permission was denied',
@@ -882,6 +883,8 @@ export const createClipboard = (defaults: ClipboardDefaults = {}) => {
       copyWithResult(content, copyOptions(content, options)),
     copyItems: (items: readonly ClipboardFormats[], options: ReadOptions = {}) =>
       copyItems(items, { ...defaults, ...options }),
+    copyCanvas: (canvas: HTMLCanvasElement, options: OperationOptions = {}) =>
+      copyCanvas(canvas, { ...defaults, ...options }),
     copyImage: (
       source: Parameters<typeof copyImage>[0],
       options: Parameters<typeof copyImage>[1] = {},
@@ -899,4 +902,32 @@ export const createClipboard = (defaults: ClipboardDefaults = {}) => {
     readClipboard: (options: ReadOptions = {}) => readClipboard({ ...defaults, ...options }),
     clear: (options: ReadOptions = {}) => clear({ ...defaults, ...options }),
   };
+};
+
+/** Copy a canvas bitmap as PNG while preserving the original user gesture. */
+export const copyCanvas = (
+  canvas: HTMLCanvasElement,
+  options: OperationOptions = {},
+): Promise<void> => {
+  if (!canvas || typeof canvas.toBlob !== 'function') {
+    return Promise.reject(new FerryError('INVALID_PAYLOAD', 'ferry: copyCanvas expects a canvas'));
+  }
+  return copyImage(
+    () =>
+      new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (blob) =>
+            blob
+              ? resolve(blob)
+              : reject(
+                  new FerryError(
+                    'INVALID_PAYLOAD',
+                    'ferry: the canvas could not be encoded as PNG',
+                  ),
+                ),
+          'image/png',
+        );
+      }),
+    { ...options, type: 'image/png' },
+  );
 };
