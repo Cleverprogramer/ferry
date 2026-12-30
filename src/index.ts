@@ -7,6 +7,9 @@ export type FerryErrorCode =
   | 'FETCH_FAILED'
   | 'ABORTED';
 
+export { getErrorGuidance } from './error-guidance';
+export type { ErrorGuidance } from './error-guidance';
+
 /**
  * Error thrown/rejected by every ferry API.
  * Carries a stable `code` so callers can branch on failure kinds

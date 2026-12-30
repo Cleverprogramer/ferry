@@ -13,6 +13,8 @@ const EXPECTED = [
   'dist/ferry.global.js.map',
   'dist/index.cjs.map',
   'dist/index.js.map',
+  'dist/error-guidance.d.cts',
+  'dist/error-guidance.d.ts',
   'dist/testing.cjs',
   'dist/testing.cjs.map',
   'dist/testing.d.cts',
