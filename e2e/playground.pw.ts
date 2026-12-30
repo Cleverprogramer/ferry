@@ -106,3 +106,27 @@ test('clipboard inspector lists types and safely previews text', async ({ contex
   await expect(output).toContainText('text/plain: <img src=x onerror=alert(1)>');
   await expect(output.locator('img')).toHaveCount(0);
 });
+
+test('compatibility lab reports operation support and runs local probes', async ({ page }) => {
+  const summary = page.locator('#compat-summary');
+  await expect(summary).toContainText('secure context');
+  await expect(page.locator('#compat-text-support')).toContainText('write:');
+  await expect(page.locator('#compat-rich-permission')).toContainText('read:');
+
+  for (const operation of ['text', 'rich']) {
+    await page.locator(`[data-lab-act="${operation}"]`).click();
+    await expect(page.locator(`#compat-${operation}-result`)).toHaveAttribute(
+      'data-status',
+      'passed',
+    );
+    await expect(page.locator(`#compat-${operation}-result`)).toContainText('readback matched');
+  }
+
+  for (const operation of ['image', 'custom']) {
+    await page.locator(`[data-lab-act="${operation}"]`).click();
+    await expect(page.locator(`#compat-${operation}-result`)).toHaveAttribute(
+      'data-status',
+      /^(passed|failed)$/,
+    );
+  }
+});

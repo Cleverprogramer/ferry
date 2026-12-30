@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 ![Core bundle](https://img.shields.io/badge/core_gzipped-%3C8.5_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
-![Tests](https://img.shields.io/badge/tests-192_unit_+_14_e2e-8957e5)
+![Tests](https://img.shields.io/badge/tests-192_unit_+_15_e2e-8957e5)
 
 `import { copyToClipboard } from 'ferry'`
 
@@ -658,6 +658,11 @@ can seed paste scenarios.
 The live playground includes an inspector that reads formats after a deliberate
 button press. It displays text previews as plain text, so clipboard markup is
 never rendered as HTML.
+
+The Compatibility Lab shows per-operation support and read/write permission
+states, then lets you run text, rich HTML, image and custom-MIME round-trip
+probes. Each probe writes a small local payload to the clipboard and displays
+only its format and result.
 
 ### Copy and read arbitrary typed blobs
 

@@ -20,6 +20,11 @@
   button.ghost { background:transparent; border:1px solid var(--border); color:var(--text); }
   button:active { transform:translateY(1px); }
   pre, .out { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:10px; white-space:pre-wrap; word-break:break-word; font-size:.82rem; color:var(--muted); min-height:20px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.8rem; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .lab-actions { display:flex; flex-wrap:wrap; gap:4px; }
+  .lab-actions button { margin:8px 0 0; }
   img#pasteImg { max-width:100%; border-radius:8px; margin-top:10px; display:none; }
   code { color:var(--accent); }
   footer { margin-top:24px; color:var(--muted); font-size:.78rem; text-align:center; }
@@ -71,6 +76,27 @@
     <br/>
     <button data-act="copyCanvas">copyImage(() => toBlob(), { type })</button>
     <div class="out" id="outImg"></div>
+  </section>
+  <section id="compatibility-lab" style="grid-column:1/-1">
+    <h2>🧪 Clipboard Compatibility Lab</h2>
+    <p style="color:var(--muted);font-size:.8rem">Each check writes a small probe to your clipboard and reads it back after you press its button. Probe content stays in this browser and is never uploaded.</p>
+    <div class="out" id="compat-summary" aria-live="polite">checking support and permission states…</div>
+    <table aria-label="Clipboard operation compatibility">
+      <thead><tr><th>Operation</th><th>Support</th><th>Permission</th><th>Last check</th></tr></thead>
+      <tbody>
+        <tr data-compat-operation="text"><th scope="row">Text</th><td id="compat-text-support">checking</td><td id="compat-text-permission">checking</td><td id="compat-text-result">not run</td></tr>
+        <tr data-compat-operation="rich"><th scope="row">Rich HTML</th><td id="compat-rich-support">checking</td><td id="compat-rich-permission">checking</td><td id="compat-rich-result">not run</td></tr>
+        <tr data-compat-operation="image"><th scope="row">Image</th><td id="compat-image-support">checking</td><td id="compat-image-permission">checking</td><td id="compat-image-result">not run</td></tr>
+        <tr data-compat-operation="custom"><th scope="row">Custom MIME</th><td id="compat-custom-support">checking</td><td id="compat-custom-permission">checking</td><td id="compat-custom-result">not run</td></tr>
+      </tbody>
+    </table>
+    <div class="lab-actions">
+      <button data-lab-act="text">Test text</button>
+      <button data-lab-act="rich">Test rich HTML</button>
+      <button data-lab-act="image">Test image</button>
+      <button data-lab-act="custom">Test custom MIME</button>
+    </div>
+  </section>
   <section style="grid-column:1/-1">
     <h2>⚡ useClipboard() — React hook (ferry/react)</h2>
     <div id="react-demo-root"></div>
@@ -123,6 +149,80 @@
     rows.push('clipboard-write'.padEnd(16) + mark(await Ferry.queryPermission('write')));
     $('caps-out').textContent = rows.join('\n');
   }
+
+  const supportedMark = (value) => value ? 'available' : 'unavailable';
+  async function refreshCompatibilityLab() {
+    const report = await Ferry.diagnoseClipboard();
+    const caps = report.capabilities;
+    const permission = 'read: ' + report.permissions.read + ' · write: ' + report.permissions.write;
+    const operationSupport = {
+      text: 'write: ' + supportedMark(caps.asyncWrite || caps.execCommand) + ' · read: ' + supportedMark(caps.asyncRead || caps.asyncReadItems),
+      rich: 'write: ' + supportedMark(caps.asyncWriteItems || caps.execCommand) + ' · read: ' + supportedMark(caps.asyncReadItems),
+      image: 'write: ' + supportedMark(caps.asyncWriteItems) + ' · read: ' + supportedMark(caps.asyncReadItems),
+      custom: 'write: ' + supportedMark(caps.asyncWriteItems) + ' · read: ' + supportedMark(caps.asyncReadItems),
+    };
+    for (const operation of Object.keys(operationSupport)) {
+      $('compat-' + operation + '-support').textContent = operationSupport[operation];
+      $('compat-' + operation + '-permission').textContent = permission;
+    }
+    $('compat-summary').textContent = 'secure context: ' + (report.secureContext === null ? 'unknown' : report.secureContext ? 'yes' : 'no') + ' · ' + (report.supported ? 'clipboard write available' : 'clipboard write unavailable') + (report.recommendations.length ? '\n' + report.recommendations.join('\n') : '');
+  }
+
+  async function runCompatibilityCheck(operation, check) {
+    const result = $('compat-' + operation + '-result');
+    result.textContent = 'running…';
+    result.dataset.status = 'running';
+    try {
+      const detail = await check();
+      result.textContent = 'passed · ' + detail;
+      result.dataset.status = 'passed';
+    } catch (error) {
+      const code = error && error.code ? error.code + ': ' : '';
+      result.textContent = 'failed · ' + code + (error && error.message ? error.message : String(error));
+      result.dataset.status = 'failed';
+    }
+  }
+
+  const compatibilityChecks = {
+    text() {
+      return runCompatibilityCheck('text', async () => {
+        const value = 'Ferry text compatibility probe';
+        await Ferry.copyToClipboard(value);
+        if (await Ferry.readText() !== value) throw new Error('text readback did not match');
+        return 'text/plain · readback matched';
+      });
+    },
+    rich() {
+      return runCompatibilityCheck('rich', async () => {
+        const html = '<strong>Ferry rich compatibility probe</strong>';
+        const text = 'Ferry rich compatibility probe';
+        await Ferry.copyToClipboard(text, { html, text });
+        const readHtml = await Ferry.readHtml();
+        if (!readHtml.includes('Ferry rich compatibility probe') || await Ferry.readText() !== text) throw new Error('rich readback did not match');
+        return 'text/html + text/plain · readback matched';
+      });
+    },
+    image() {
+      return runCompatibilityCheck('image', async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 2; canvas.height = 2;
+        const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('PNG encoding failed')), 'image/png'));
+        await Ferry.copyImage(() => Promise.resolve(blob), { type: 'image/png' });
+        const read = await Ferry.readImage();
+        if (read.type !== 'image/png' || read.size === 0) throw new Error('image readback did not match');
+        return 'image/png · readback matched';
+      });
+    },
+    custom() {
+      return runCompatibilityCheck('custom', async () => {
+        const mime = Ferry.typedMimeType('compatibility');
+        await Ferry.copyTyped('compatibility', { probe: 'Ferry custom MIME probe' });
+        const value = await Ferry.readTyped('compatibility');
+        if (value.probe !== 'Ferry custom MIME probe') throw new Error('custom MIME readback did not match');
+        return mime + ' + text/plain · readback matched';
+      });
+    },
+  };
 
   const actions = {
     async copyPlain() {
@@ -205,8 +305,12 @@
   document.querySelectorAll('button[data-act]').forEach((b) => {
     b.addEventListener('click', () => actions[b.dataset.act]());
   });
+  document.querySelectorAll('button[data-lab-act]').forEach((button) => {
+    button.addEventListener('click', () => compatibilityChecks[button.dataset.labAct]());
+  });
   refreshSupport();
   refreshCapabilities();
+  refreshCompatibilityLab();
 </script>
 </body>
 </html>
