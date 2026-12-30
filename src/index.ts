@@ -998,3 +998,48 @@ export const copyCanvas = (
     { ...options, type: 'image/png' },
   );
 };
+
+/** MIME type used for a named Ferry JSON clipboard payload. */
+export const typedMimeType = (name: string): string => {
+  if (!/^[a-z0-9][a-z0-9.+-]{0,62}$/i.test(name)) {
+    throw new FerryError(
+      'INVALID_PAYLOAD',
+      'ferry: typed MIME name must use letters, digits, dot, plus or hyphen',
+    );
+  }
+  return `application/vnd.ferry.${name.toLowerCase()}+json`;
+};
+
+/** Serialize a typed JSON payload into custom and plain-text clipboard formats. */
+export const copyTyped = async <T>(
+  name: string,
+  value: T,
+  options: OperationOptions = {},
+): Promise<void> => {
+  const mime = typedMimeType(name);
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(value);
+  } catch (err) {
+    throw new FerryError(
+      'INVALID_PAYLOAD',
+      `ferry: typed value is not JSON-serializable (${(err as Error).message})`,
+    );
+  }
+  if (json === undefined)
+    throw new FerryError('INVALID_PAYLOAD', 'ferry: typed value is not JSON-serializable');
+  return copyItems([{ [mime]: json, 'text/plain': json }], options);
+};
+
+/** Read and parse the first matching typed JSON payload from the clipboard. */
+export const readTyped = async <T>(name: string, options: ReadOptions = {}): Promise<T> => {
+  const mime = typedMimeType(name);
+  const items = await readClipboard(options);
+  const blob = items.find((item) => item[mime])?.[mime];
+  if (!blob) throw new FerryError('INVALID_PAYLOAD', `ferry: clipboard has no ${mime} payload`);
+  try {
+    return JSON.parse(await blob.text()) as T;
+  } catch {
+    throw new FerryError('INVALID_PAYLOAD', `ferry: clipboard ${mime} payload is not valid JSON`);
+  }
+};

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C5.5_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C6_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -529,3 +529,15 @@ can seed paste scenarios.
 The live playground includes an inspector that reads formats after a deliberate
 button press. It displays text previews as plain text, so clipboard markup is
 never rendered as HTML.
+
+### Typed custom clipboard data
+
+`copyTyped` writes JSON under a namespaced custom MIME type and includes a
+plain-text JSON fallback. `readTyped<T>` finds and parses that representation.
+The generic type is a TypeScript assertion, so validate data from untrusted
+clipboard sources in your application. Custom MIME support varies by browser.
+
+```ts
+await copyTyped('invoice', { id: 42, total: 19.5 });
+const invoice = await readTyped<{ id: number; total: number }>('invoice');
+```
