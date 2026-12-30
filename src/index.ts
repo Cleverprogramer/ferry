@@ -668,6 +668,47 @@ export const queryPermission = async (
   }
 };
 
+export interface ClipboardDiagnostics {
+  /** Secure-context state, or null where the environment does not expose it. */
+  secureContext: boolean | null;
+  /** Whether at least one clipboard write strategy is available. */
+  supported: boolean;
+  capabilities: FerryCapabilities;
+  permissions: { read: FerryPermissionState; write: FerryPermissionState };
+  recommendations: string[];
+}
+
+/** Combine feature detection, secure-context state and permission queries. */
+export const diagnoseClipboard = async (): Promise<ClipboardDiagnostics> => {
+  const capabilities = getCapabilities();
+  const secureContext =
+    typeof globalThis.isSecureContext === 'boolean' ? globalThis.isSecureContext : null;
+  const [read, write] = await Promise.all([queryPermission('read'), queryPermission('write')]);
+  const recommendations: string[] = [];
+
+  if (secureContext === false) {
+    recommendations.push('Use HTTPS or localhost to enable secure clipboard APIs.');
+  }
+  if (!capabilities.asyncRead && !capabilities.asyncReadItems) {
+    recommendations.push('This environment does not expose asynchronous clipboard reads.');
+  }
+  if (!capabilities.asyncWrite && !capabilities.execCommand) {
+    recommendations.push('No clipboard write strategy is available in this environment.');
+  }
+  if (read === 'denied')
+    recommendations.push('Clipboard read permission is denied in this browser.');
+  if (write === 'denied')
+    recommendations.push('Clipboard write permission is denied in this browser.');
+
+  return {
+    secureContext,
+    supported: capabilities.asyncWrite || capabilities.execCommand,
+    capabilities,
+    permissions: { read, write },
+    recommendations,
+  };
+};
+
 /** One clipboard item, with a value for each MIME representation. */
 export type ClipboardFormats = Record<string, Blob | string>;
 

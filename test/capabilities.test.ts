@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { getCapabilities } from '../src/index';
+import { diagnoseClipboard, getCapabilities } from '../src/index';
 
 const stubNav = (key: 'clipboard' | 'permissions', value: unknown) => {
   const original = Object.getOwnPropertyDescriptor(navigator, key);
@@ -71,5 +71,55 @@ describe('getCapabilities', () => {
     const restore = stubNav('permissions', undefined);
     expect(getCapabilities().permissionsApi).toBe(false);
     restore();
+  });
+});
+
+describe('diagnoseClipboard', () => {
+  it('combines capabilities, secure context and permission state', async () => {
+    const restoreClip = stubNav('clipboard', {
+      writeText: async () => {},
+      readText: async () => '',
+    });
+    const restorePermissions = stubNav('permissions', {
+      query: async ({ name }: { name: string }) => ({
+        state: name === 'clipboard-read' ? 'denied' : 'granted',
+      }),
+    });
+    const secureDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'isSecureContext');
+    Object.defineProperty(globalThis, 'isSecureContext', { configurable: true, value: false });
+    try {
+      const report = await diagnoseClipboard();
+      expect(report.secureContext).toBe(false);
+      expect(report.supported).toBe(true);
+      expect(report.capabilities.asyncWrite).toBe(true);
+      expect(report.permissions).toEqual({ read: 'denied', write: 'granted' });
+      expect(report.recommendations).toContain(
+        'Use HTTPS or localhost to enable secure clipboard APIs.',
+      );
+      expect(report.recommendations).toContain(
+        'Clipboard read permission is denied in this browser.',
+      );
+    } finally {
+      restoreClip();
+      restorePermissions();
+      if (secureDescriptor) Object.defineProperty(globalThis, 'isSecureContext', secureDescriptor);
+      else delete (globalThis as { isSecureContext?: unknown }).isSecureContext;
+    }
+  });
+
+  it('returns an unsupported report when clipboard APIs are missing', async () => {
+    const restoreClip = stubNav('clipboard', undefined);
+    const restorePermissions = stubNav('permissions', undefined);
+    try {
+      const report = await diagnoseClipboard();
+      expect(report.supported).toBe(getCapabilities().execCommand);
+      expect(report.permissions).toEqual({ read: 'unsupported', write: 'unsupported' });
+      expect(report.recommendations).toContain(
+        'This environment does not expose asynchronous clipboard reads.',
+      );
+    } finally {
+      restoreClip();
+      restorePermissions();
+    }
   });
 });
