@@ -572,3 +572,11 @@ import { copyCanvas } from 'ferry/media';
 ```
 
 The existing root exports continue to provide the full API.
+
+### Reactive clipboard reads
+
+React, Vue and Svelte expose `useReadClipboard()` with explicit `read()`,
+`data`, `loading`, `error` and `reset()` state. Pass default read options
+when creating the hook, then override them for an individual read if needed.
+When calls overlap, the latest-started call controls the result state while
+loading stays true until every call settles.
