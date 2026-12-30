@@ -120,3 +120,25 @@ it('tracks overlapping copies in Vue loading state', async () => {
   await second;
   expect(loading.value).toBe(false);
 });
+
+it('applies hook-level defaults and lets call options override them', async () => {
+  let calls = 0;
+  setClipboard({
+    writeText: async () => {
+      if (++calls < 2) throw new Error('temporary');
+    },
+  });
+  const { copy } = useClipboard({ copiedTimeout: 0, retries: 1, retryDelay: 0 });
+  expect(await copy('default')).toBe(true);
+  expect(calls).toBe(2);
+
+  calls = 0;
+  setClipboard({
+    writeText: async () => {
+      calls++;
+      throw new Error('temporary');
+    },
+  });
+  expect(await copy('override', { retries: 0 })).toBe(false);
+  expect(calls).toBe(1);
+});

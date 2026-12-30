@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { resolveHookCopyOptions, type HookCopyDefaults } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
@@ -11,6 +12,11 @@ import {
 export interface UseClipboardOptions {
   /** How long `copied` stays true before resetting. 0 disables the reset. */
   copiedTimeout?: number;
+  retries?: HookCopyDefaults['retries'];
+  retryDelay?: HookCopyDefaults['retryDelay'];
+  timeout?: HookCopyDefaults['timeout'];
+  prefer?: HookCopyDefaults['prefer'];
+  signal?: HookCopyDefaults['signal'];
 }
 
 export interface UseClipboardResult {
@@ -36,6 +42,7 @@ export interface UseClipboardResult {
  */
 export function useClipboard({
   copiedTimeout = 2000,
+  ...defaults
 }: UseClipboardOptions = {}): UseClipboardResult {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -59,7 +66,7 @@ export function useClipboard({
       pendingRef.current++;
       setLoading(true);
       try {
-        await copyToClipboard(content, options);
+        await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
         setCopied(true);
         setError(null);
         if (copiedTimeout > 0 && typeof window !== 'undefined') {

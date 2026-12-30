@@ -553,3 +553,9 @@ clipboard sources in your application. Custom MIME support varies by browser.
 await copyTyped('invoice', { id: 42, total: 19.5 });
 const invoice = await readTyped<{ id: number; total: number }>('invoice');
 ```
+
+### Framework hook defaults
+
+React, Vue and Svelte useClipboard hooks accept common copy defaults at hook
+creation. Options passed to copy override those defaults. For example,
+useClipboard({ retries: 2, timeout: 3000 }) sets defaults for every call.
