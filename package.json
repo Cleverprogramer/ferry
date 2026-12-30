@@ -67,6 +67,39 @@
         "default": "./dist/testing.cjs"
       },
       "default": "./dist/testing.js"
+    },
+    "./tables": {
+      "import": {
+        "types": "./dist/tables.d.ts",
+        "default": "./dist/tables.js"
+      },
+      "require": {
+        "types": "./dist/tables.d.cts",
+        "default": "./dist/tables.cjs"
+      },
+      "default": "./dist/tables.js"
+    },
+    "./typed": {
+      "import": {
+        "types": "./dist/typed.d.ts",
+        "default": "./dist/typed.js"
+      },
+      "require": {
+        "types": "./dist/typed.d.cts",
+        "default": "./dist/typed.cjs"
+      },
+      "default": "./dist/typed.js"
+    },
+    "./media": {
+      "import": {
+        "types": "./dist/media.d.ts",
+        "default": "./dist/media.js"
+      },
+      "require": {
+        "types": "./dist/media.d.cts",
+        "default": "./dist/media.cjs"
+      },
+      "default": "./dist/media.js"
     }
   },
   "files": [
@@ -94,8 +127,8 @@
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",
-    "build": "bun run build:modules && bun run build:playground && tsc --emitDeclarationOnly && cp dist/index.d.ts dist/index.d.cts && cp dist/testing.d.ts dist/testing.d.cts && cp dist/use-clipboard.d.ts dist/react.d.ts && cp dist/use-clipboard.d.ts dist/react.d.cts && cp dist/use-clipboard-vue.d.ts dist/vue.d.ts && cp dist/use-clipboard-vue.d.ts dist/vue.d.cts && cp dist/use-clipboard-svelte.d.ts dist/svelte.d.ts && cp dist/use-clipboard-svelte.d.ts dist/svelte.d.cts && bun scripts/fix-declarations.mjs",
-    "build:modules": "bun build src/index.ts --format esm --sourcemap=linked --outdir dist --entry-naming index.js && bun build src/index.ts --format cjs --sourcemap=linked --outdir dist --entry-naming index.cjs && bun build src/use-clipboard.ts --external react --format esm --sourcemap=linked --outdir dist --entry-naming react.js && bun build src/use-clipboard.ts --external react --format cjs --sourcemap=linked --outdir dist --entry-naming react.cjs && bun build src/use-clipboard-vue.ts --external vue --format esm --sourcemap=linked --outdir dist --entry-naming vue.js && bun build src/use-clipboard-vue.ts --external vue --format cjs --sourcemap=linked --outdir dist --entry-naming vue.cjs && bun build src/use-clipboard-svelte.ts --external svelte --format esm --sourcemap=linked --outdir dist --entry-naming svelte.js && bun build src/use-clipboard-svelte.ts --external svelte --format cjs --sourcemap=linked --outdir dist --entry-naming svelte.cjs && bun build src/testing.ts --format esm --sourcemap=linked --outdir dist --entry-naming testing.js && bun build src/testing.ts --format cjs --sourcemap=linked --outdir dist --entry-naming testing.cjs",
+    "build": "bun run build:modules && bun run build:playground && tsc --emitDeclarationOnly && cp dist/tables.d.ts dist/tables.d.cts && cp dist/typed.d.ts dist/typed.d.cts && cp dist/media.d.ts dist/media.d.cts && cp dist/index.d.ts dist/index.d.cts && cp dist/testing.d.ts dist/testing.d.cts && cp dist/use-clipboard.d.ts dist/react.d.ts && cp dist/use-clipboard.d.ts dist/react.d.cts && cp dist/use-clipboard-vue.d.ts dist/vue.d.ts && cp dist/use-clipboard-vue.d.ts dist/vue.d.cts && cp dist/use-clipboard-svelte.d.ts dist/svelte.d.ts && cp dist/use-clipboard-svelte.d.ts dist/svelte.d.cts && bun scripts/fix-declarations.mjs",
+    "build:modules": "bun build src/index.ts --format esm --sourcemap=linked --outdir dist --entry-naming index.js && bun build src/index.ts --format cjs --sourcemap=linked --outdir dist --entry-naming index.cjs && bun build src/use-clipboard.ts --external react --format esm --sourcemap=linked --outdir dist --entry-naming react.js && bun build src/use-clipboard.ts --external react --format cjs --sourcemap=linked --outdir dist --entry-naming react.cjs && bun build src/use-clipboard-vue.ts --external vue --format esm --sourcemap=linked --outdir dist --entry-naming vue.js && bun build src/use-clipboard-vue.ts --external vue --format cjs --sourcemap=linked --outdir dist --entry-naming vue.cjs && bun build src/use-clipboard-svelte.ts --external svelte --format esm --sourcemap=linked --outdir dist --entry-naming svelte.js && bun build src/use-clipboard-svelte.ts --external svelte --format cjs --sourcemap=linked --outdir dist --entry-naming svelte.cjs && bun build src/testing.ts --format esm --sourcemap=linked --outdir dist --entry-naming testing.js && bun build src/testing.ts --format cjs --sourcemap=linked --outdir dist --entry-naming testing.cjs && bun build src/tables.ts --format esm --minify --sourcemap=linked --outdir dist --entry-naming tables.js && bun build src/tables.ts --format cjs --minify --sourcemap=linked --outdir dist --entry-naming tables.cjs && bun build src/typed.ts --format esm --minify --sourcemap=linked --outdir dist --entry-naming typed.js && bun build src/typed.ts --format cjs --minify --sourcemap=linked --outdir dist --entry-naming typed.cjs && bun build src/media.ts --format esm --minify --sourcemap=linked --outdir dist --entry-naming media.js && bun build src/media.ts --format cjs --minify --sourcemap=linked --outdir dist --entry-naming media.cjs",
     "build:cdn": "bun build src/cdn.ts --format=iife --sourcemap=linked --outdir dist --entry-naming ferry.global.js",
     "test": "bun test",
     "test:e2e": "playwright test",

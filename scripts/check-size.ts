@@ -11,6 +11,12 @@ const budgets: Array<[string, number]> = [
   ['dist/ferry.global.js', 6656],
   ['dist/testing.js', 1536],
   ['dist/testing.cjs', 1536],
+  ['dist/tables.js', 4096],
+  ['dist/tables.cjs', 4608],
+  ['dist/typed.js', 3072],
+  ['dist/typed.cjs', 3584],
+  ['dist/media.js', 3584],
+  ['dist/media.cjs', 4096],
 ];
 
 let failed = false;
