@@ -795,6 +795,20 @@ export interface PasteContent {
   custom: Record<string, string>;
 }
 
+/** Synchronous HTML sanitizer supplied by the application. */
+export type PasteHtmlSanitizer = (html: string) => string;
+
+/** Apply an explicitly supplied sanitizer without changing the original content. */
+export const sanitizePaste = (
+  content: PasteContent,
+  sanitizeHtml: PasteHtmlSanitizer,
+): PasteContent => ({
+  ...content,
+  html: content.html ? sanitizeHtml(content.html) : content.html,
+  files: [...content.files],
+  custom: { ...content.custom },
+});
+
 /**
  * Extract clipboard data from a paste event or its DataTransfer.
  * Call during the event handler while clipboardData is available.

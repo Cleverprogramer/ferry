@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { listenPaste, parsePaste } from '../src/index';
+import { listenPaste, parsePaste, sanitizePaste } from '../src/index';
 
 describe('parsePaste', () => {
   it('extracts text, markup and multiple files from the event', () => {
@@ -65,5 +65,29 @@ describe('parsePaste', () => {
     listenPaste(target, () => {}, { preventDefault: true });
     target.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe('sanitizePaste', () => {
+  it('applies a caller sanitizer and preserves other paste data', () => {
+    const content = {
+      text: 'hello',
+      html: '<img src=x onerror=alert(1)>',
+      files: [new File(['x'], 'x.txt')],
+      custom: { 'application/x-example': 'data' },
+    };
+    const result = sanitizePaste(content, (html) => html.replace(' onerror=alert(1)', ''));
+    expect(result).toEqual({ ...content, html: '<img src=x>' });
+    expect(result).not.toBe(content);
+    expect(result.files).not.toBe(content.files);
+    expect(result.custom).not.toBe(content.custom);
+    expect(content.html).toContain('onerror');
+  });
+
+  it('does not call the sanitizer for empty HTML', () => {
+    const content = { text: '', html: '', files: [], custom: {} };
+    let calls = 0;
+    expect(sanitizePaste(content, () => (calls++, 'sanitized')).html).toBe('');
+    expect(calls).toBe(0);
   });
 });

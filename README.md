@@ -424,6 +424,19 @@ const stopListening = listenPaste(editor, ({ text, html, files }) => {
 stopListening();
 ```
 
+Ferry does not choose an HTML security policy. Before inserting untrusted HTML,
+pass it through a sanitizer selected by your application:
+
+```ts
+import DOMPurify from 'dompurify';
+import { parsePaste, sanitizePaste } from 'ferry';
+
+editor.addEventListener('paste', (event) => {
+  const content = sanitizePaste(parsePaste(event), (html) => DOMPurify.sanitize(html));
+  editor.insertAdjacentHTML('beforeend', content.html);
+});
+```
+
 The adapters keep `loading` true until all overlapping copy calls settle.
 
 ### Shared operation options
