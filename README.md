@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C6.8_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C7.0_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -217,6 +217,17 @@ if (!caps.asyncWriteItems) showToast('Rich copy needs a newer browser');
 ```
 
 The legacy asyncItems flag remains available as an alias for asyncReadItems. New code should choose the explicit read or write flag.
+
+### `diagnoseClipboard(): Promise<ClipboardDiagnostics>`
+
+Get one report with secure-context state, available capabilities, read/write
+permission states, and recovery suggestions. Missing browser APIs are reported
+as unsupported, so the helper is safe to call during app startup and in SSR.
+
+```ts
+const report = await diagnoseClipboard();
+if (report.recommendations.length) showClipboardHelp(report.recommendations);
+```
 
 ### `queryPermission(action?: 'read' | 'write'): Promise<FerryPermissionState>`
 

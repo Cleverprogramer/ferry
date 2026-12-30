@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 
 // gzip size budgets in bytes
 const budgets: Array<[string, number]> = [
-  ['dist/index.js', 6400],
-  ['dist/index.cjs', 6912],
+  ['dist/index.js', 6656],
+  ['dist/index.cjs', 7168],
   ['dist/react.js', 4096],
   ['dist/react.cjs', 5120],
   ['dist/svelte.js', 4096],
   ['dist/svelte.cjs', 5120],
-  ['dist/ferry.global.js', 6656],
+  ['dist/ferry.global.js', 6912],
   ['dist/testing.js', 1536],
   ['dist/testing.cjs', 1536],
   ['dist/tables.js', 4096],
