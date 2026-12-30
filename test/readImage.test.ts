@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { readImage, FerryError } from '../src/index';
+import { readImage, readImages, FerryError } from '../src/index';
 
 const setClipboard = (value: unknown) => {
   Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -64,5 +64,46 @@ describe('readImage', () => {
     } catch (err) {
       expect((err as FerryError).code).toBe('UNSUPPORTED');
     }
+  });
+});
+
+describe('readImages', () => {
+  it('returns every image across item boundaries and skips other formats', async () => {
+    setClipboard({
+      read: async () => [
+        {
+          types: ['text/plain', 'image/png', 'image/jpeg'],
+          getType: async (type: string) => new Blob([type], { type }),
+        },
+        {
+          types: ['image/webp'],
+          getType: async (type: string) => new Blob([type], { type }),
+        },
+      ],
+    });
+    expect((await readImages()).map((blob) => blob.type)).toEqual([
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+    ]);
+  });
+
+  it('returns an empty array when no image exists', async () => {
+    setClipboard({ read: async () => [makeItem(['text/plain', 'text/html'])] });
+    expect(await readImages()).toEqual([]);
+  });
+
+  it('preserves abort and permission errors', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(readImages({ signal: controller.signal })).rejects.toMatchObject({
+      code: 'ABORTED',
+    });
+    setClipboard({
+      read: async () => {
+        throw new Error('blocked');
+      },
+    });
+    await expect(readImages()).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
   });
 });

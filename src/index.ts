@@ -863,6 +863,16 @@ export const clear = (options: ReadOptions = {}): Promise<void> =>
 export const readImage = (options: ReadOptions = {}): Promise<Blob> =>
   withDeadline(options, (signal) => readImageImpl({ signal }));
 
+/** Read every image payload from the clipboard in item and MIME order. */
+export const readImages = async (options: ReadOptions = {}): Promise<Blob[]> => {
+  const items = await readClipboard(options);
+  return items.flatMap((item) =>
+    Object.entries(item)
+      .filter(([type]) => type.startsWith('image/'))
+      .map(([, blob]) => blob),
+  );
+};
+
 /** Read files with optional cancellation and an overall deadline. */
 export const readFiles = (options: ReadOptions = {}): Promise<File[]> =>
   withDeadline(options, (signal) => readFilesImpl({ signal }));

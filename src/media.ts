@@ -1,2 +1,2 @@
-export { copyCanvas, copyImage, readImage } from './index';
+export { copyCanvas, copyImage, readImage, readImages } from './index';
 export type { OperationOptions, ReadOptions } from './index';

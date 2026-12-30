@@ -197,6 +197,16 @@ const blob = await readImage();
 img.src = URL.createObjectURL(blob);
 ```
 
+### `readImages(options?: ReadOptions): Promise<Blob[]>`
+
+Returns every `image/*` payload from the clipboard in item order. Returns an
+empty array when no images are present. This helper is also exported from
+`ferry/media`.
+
+```ts
+const images = await readImages();
+```
+
 ### `readFiles(options?: ReadOptions): Promise<File[]>`
 
 Collects non-plain-text clipboard entries (images, HTML, custom formats) as `File` objects. Returns `[]` when only plain text is present.
