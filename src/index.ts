@@ -862,3 +862,41 @@ export interface PasteHookOptions {
   /** Called synchronously after extracting the paste content. */
   onPaste?: (content: PasteContent, event: PasteEventLike) => void;
 }
+
+export type ClipboardDefaults = Omit<RichCopyOptions, 'html' | 'text'>;
+
+/** Create a reusable clipboard client with overridable operation defaults. */
+export const createClipboard = (defaults: ClipboardDefaults = {}) => {
+  const copyOptions = (content: string, options: CopyOptions = false): RichCopyOptions => ({
+    ...defaults,
+    ...(options === true
+      ? { html: content, text: content }
+      : typeof options === 'object'
+        ? options
+        : {}),
+  });
+  return {
+    copy: (content: string, options?: CopyOptions) =>
+      copyToClipboard(content, copyOptions(content, options)),
+    copyWithResult: (content: string, options?: CopyOptions) =>
+      copyWithResult(content, copyOptions(content, options)),
+    copyItems: (items: readonly ClipboardFormats[], options: ReadOptions = {}) =>
+      copyItems(items, { ...defaults, ...options }),
+    copyImage: (
+      source: Parameters<typeof copyImage>[0],
+      options: Parameters<typeof copyImage>[1] = {},
+    ) => copyImage(source, { ...defaults, ...options }),
+    copyJson: (value: unknown, pretty = false, options: RichCopyOptions = {}) =>
+      copyJson(value, pretty, { ...defaults, ...options }),
+    copyElement: (element: Element, options: RichCopyOptions = {}) =>
+      copyElement(element, { ...defaults, ...options }),
+    copyTable: (rows: TableRows, options: TableCopyOptions = {}) =>
+      copyTable(rows, { ...defaults, ...options }),
+    readText: (options: ReadOptions = {}) => readText({ ...defaults, ...options }),
+    readHtml: (options: ReadOptions = {}) => readHtml({ ...defaults, ...options }),
+    readImage: (options: ReadOptions = {}) => readImage({ ...defaults, ...options }),
+    readFiles: (options: ReadOptions = {}) => readFiles({ ...defaults, ...options }),
+    readClipboard: (options: ReadOptions = {}) => readClipboard({ ...defaults, ...options }),
+    clear: (options: ReadOptions = {}) => clear({ ...defaults, ...options }),
+  };
+};
