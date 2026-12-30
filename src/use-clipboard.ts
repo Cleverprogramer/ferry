@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { resolveHookCopyOptions } from './adapter-options';
+import { createClipboardHookHistory, resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
   readClipboard,
   type CopyOptions,
+  type ClipboardHistoryEntry,
   type PasteContent,
   type PasteEventLike,
   type PasteHookOptions,
@@ -20,6 +21,8 @@ export interface UseClipboardOptions {
   timeout?: number;
   prefer?: 'auto' | 'async' | 'fallback';
   signal?: AbortSignal;
+  /** Maximum number of successful copies to retain in memory. Zero disables history. */
+  historyLimit?: number;
 }
 
 export interface UseClipboardResult {
@@ -33,6 +36,12 @@ export interface UseClipboardResult {
   error: Error | null;
   /** Manually clear copied/error state. */
   reset: () => void;
+  /** Most recent successful copies, oldest first. */
+  history: ClipboardHistoryEntry[];
+  /** Copy a retained history entry without adding a duplicate entry. */
+  replay: (id: number) => Promise<boolean>;
+  /** Remove all retained copy entries. */
+  clearHistory: () => void;
 }
 
 /**
@@ -45,6 +54,7 @@ export interface UseClipboardResult {
  */
 export function useClipboard({
   copiedTimeout = 2000,
+  historyLimit = 0,
   ...defaults
 }: UseClipboardOptions = {}): UseClipboardResult {
   const [copied, setCopied] = useState(false);
@@ -52,6 +62,10 @@ export function useClipboard({
   const pendingRef = useRef(0);
   const requestRef = useRef(0);
   const [error, setError] = useState<Error | null>(null);
+  const [history, setHistory] = useState<ClipboardHistoryEntry[]>([]);
+  const historyRef = useRef(createClipboardHookHistory(historyLimit));
+  const defaultsRef = useRef(defaults);
+  defaultsRef.current = defaults;
   const timerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -66,13 +80,21 @@ export function useClipboard({
     setError(null);
   }, []);
 
-  const copy = useCallback(
-    async (content: string, options?: CopyOptions): Promise<boolean> => {
+  const performCopy = useCallback(
+    async (
+      content: string,
+      options: CopyOptions | undefined,
+      remember: boolean,
+    ): Promise<boolean> => {
       const requestId = ++requestRef.current;
       pendingRef.current++;
       setLoading(true);
+      const resolved = resolveHookCopyOptions(content, defaultsRef.current, options);
       try {
-        await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
+        await copyToClipboard(content, resolved);
+        if (remember) {
+          setHistory(historyRef.current.record(resolved.text ?? content, resolved.html));
+        }
         if (requestId === requestRef.current) {
           setCopied(true);
           setError(null);
@@ -96,7 +118,31 @@ export function useClipboard({
     [copiedTimeout],
   );
 
-  return { copy, copied, loading, error, reset };
+  const copy = useCallback(
+    (content: string, options?: CopyOptions) => performCopy(content, options, true),
+    [performCopy],
+  );
+  const replay = useCallback(
+    (id: number) => {
+      const entry = historyRef.current.find(id);
+      if (!entry) return Promise.resolve(false);
+      return performCopy(
+        entry.text,
+        {
+          text: entry.text,
+          ...(entry.html === undefined ? {} : { html: entry.html }),
+        },
+        false,
+      );
+    },
+    [performCopy],
+  );
+  const clearHistory = useCallback(() => {
+    historyRef.current.clear();
+    setHistory([]);
+  }, []);
+
+  return { copy, copied, loading, error, reset, history, replay, clearHistory };
 }
 
 /** React state and event handler for paste content. */

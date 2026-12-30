@@ -1,10 +1,11 @@
 import { writable, type Readable } from 'svelte/store';
-import { resolveHookCopyOptions } from './adapter-options';
+import { createClipboardHookHistory, resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
   readClipboard,
   type CopyOptions,
+  type ClipboardHistoryEntry,
   type PasteContent,
   type PasteEventLike,
   type PasteHookOptions,
@@ -20,6 +21,8 @@ export interface UseClipboardOptions {
   timeout?: number;
   prefer?: 'auto' | 'async' | 'fallback';
   signal?: AbortSignal;
+  /** Maximum number of successful copies to retain in memory. Zero disables history. */
+  historyLimit?: number;
 }
 
 export interface UseClipboardStores {
@@ -33,6 +36,12 @@ export interface UseClipboardStores {
   error: Readable<Error | null>;
   /** Manually clear copied/error state. */
   reset: () => void;
+  /** Store of recent successful copies, oldest first. */
+  history: Readable<ClipboardHistoryEntry[]>;
+  /** Copy a retained history entry without adding a duplicate entry. */
+  replay: (id: number) => Promise<boolean>;
+  /** Remove all retained copy entries. */
+  clearHistory: () => void;
 }
 
 /**
@@ -49,6 +58,7 @@ export interface UseClipboardStores {
  */
 export function useClipboard({
   copiedTimeout = 2000,
+  historyLimit = 0,
   ...defaults
 }: UseClipboardOptions = {}): UseClipboardStores {
   const copied = writable(false);
@@ -56,6 +66,8 @@ export function useClipboard({
   let pending = 0;
   let requestId = 0;
   const error = writable<Error | null>(null);
+  const history = writable<ClipboardHistoryEntry[]>([]);
+  const historyStore = createClipboardHookHistory(historyLimit);
   let timer: number | undefined;
 
   const reset = () => {
@@ -64,12 +76,18 @@ export function useClipboard({
     error.set(null);
   };
 
-  const copy = async (content: string, options?: CopyOptions): Promise<boolean> => {
+  const performCopy = async (
+    content: string,
+    options: CopyOptions | undefined,
+    remember: boolean,
+  ): Promise<boolean> => {
     const thisRequest = ++requestId;
     pending++;
     loading.set(true);
+    const resolved = resolveHookCopyOptions(content, defaults, options);
     try {
-      await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
+      await copyToClipboard(content, resolved);
+      if (remember) history.set(historyStore.record(resolved.text ?? content, resolved.html));
       if (thisRequest === requestId) {
         copied.set(true);
         error.set(null);
@@ -91,7 +109,25 @@ export function useClipboard({
     }
   };
 
-  return { copy, copied, loading, error, reset };
+  const copy = (content: string, options?: CopyOptions) => performCopy(content, options, true);
+  const replay = (id: number): Promise<boolean> => {
+    const entry = historyStore.find(id);
+    if (!entry) return Promise.resolve(false);
+    return performCopy(
+      entry.text,
+      {
+        text: entry.text,
+        ...(entry.html === undefined ? {} : { html: entry.html }),
+      },
+      false,
+    );
+  };
+  const clearHistory = () => {
+    historyStore.clear();
+    history.set([]);
+  };
+
+  return { copy, copied, loading, error, reset, history, replay, clearHistory };
 }
 
 /** Svelte store and event handler for paste content. */
