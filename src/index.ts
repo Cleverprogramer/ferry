@@ -853,6 +853,33 @@ export const parseTable = (
   return rows;
 };
 
+/** Write one arbitrary typed Blob to the clipboard. */
+export const copyBlob = (
+  blob: Blob,
+  options: ReadOptions & { type?: string } = {},
+): Promise<void> => {
+  if (typeof Blob === 'undefined' || !(blob instanceof Blob)) {
+    return Promise.reject(new FerryError('INVALID_PAYLOAD', 'ferry: copyBlob expects a Blob'));
+  }
+  const type = options.type ?? blob.type;
+  if (!type) {
+    return Promise.reject(
+      new FerryError('INVALID_PAYLOAD', 'ferry: copyBlob requires a MIME type'),
+    );
+  }
+  const payload = blob.type === type ? blob : new Blob([blob], { type });
+  return copyItems([{ [type]: payload }], options);
+};
+
+/** Read the first clipboard Blob matching a MIME type. */
+export const readBlob = async (type: string, options: ReadOptions = {}): Promise<Blob> => {
+  if (!type.trim()) throw new FerryError('INVALID_PAYLOAD', 'ferry: readBlob requires a MIME type');
+  const items = await readClipboard(options);
+  const blob = items.find((item) => item[type])?.[type];
+  if (!blob) throw new FerryError('INVALID_PAYLOAD', `ferry: clipboard has no ${type} payload`);
+  return blob;
+};
+
 /** The portion of a paste event used by the framework adapters. */
 export interface PasteEventLike {
   clipboardData: DataTransfer | null;
@@ -926,6 +953,10 @@ export const createClipboard = (clientOptions: ClipboardClientOptions = {}) => {
     },
     copyCanvas: (canvas: HTMLCanvasElement, options: OperationOptions = {}) =>
       copyCanvas(canvas, { ...defaults, ...options }),
+    copyBlob: (blob: Blob, options: ReadOptions & { type?: string } = {}) =>
+      copyBlob(blob, { ...defaults, ...options }),
+    readBlob: (type: string, options: ReadOptions = {}) =>
+      readBlob(type, { ...defaults, ...options }),
     copyImage: (
       source: Parameters<typeof copyImage>[0],
       options: Parameters<typeof copyImage>[1] = {},

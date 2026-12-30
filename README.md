@@ -530,6 +530,16 @@ The live playground includes an inspector that reads formats after a deliberate
 button press. It displays text previews as plain text, so clipboard markup is
 never rendered as HTML.
 
+### Copy and read arbitrary typed blobs
+
+Use `copyBlob` and `readBlob` for MIME payloads such as PDF or custom
+application formats. The browser may restrict which types it permits.
+
+```ts
+await copyBlob(new Blob([pdfBytes], { type: 'application/pdf' }));
+const pdf = await readBlob('application/pdf');
+```
+
 ### Typed custom clipboard data
 
 `copyTyped` writes JSON under a namespaced custom MIME type and includes a
