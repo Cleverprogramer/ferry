@@ -803,9 +803,7 @@ export interface TableCopyOptions extends Omit<RichCopyOptions, 'html' | 'text'>
 const escapeCell = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Copy rows as a rich HTML table and a TSV or CSV text representation. */
-export const copyTable = async (rows: TableRows, options: TableCopyOptions = {}): Promise<void> => {
-  const { format = 'tsv', ...copyOptions } = options;
+const serializeTable = (rows: TableRows, format: 'tsv' | 'csv') => {
   const cells = rows.map((row) => row.map((cell) => String(cell ?? '')));
   const delimiter = format === 'csv' ? ',' : '\t';
   const text = cells
@@ -820,6 +818,13 @@ export const copyTable = async (rows: TableRows, options: TableCopyOptions = {})
   const html = `<table>${cells
     .map((row) => `<tr>${row.map((cell) => `<td>${escapeCell(cell)}</td>`).join('')}</tr>`)
     .join('')}</table>`;
+  return { text, html };
+};
+
+/** Copy rows as a rich HTML table and a TSV or CSV text representation. */
+export const copyTable = async (rows: TableRows, options: TableCopyOptions = {}): Promise<void> => {
+  const { format = 'tsv', ...copyOptions } = options;
+  const { text, html } = serializeTable(rows, format);
   return copyToClipboard(text, { ...copyOptions, text, html });
 };
 
@@ -992,11 +997,8 @@ export const createClipboard = (clientOptions: ClipboardClientOptions = {}) => {
     },
     copyTable: async (rows: TableRows, options: TableCopyOptions = {}) => {
       await copyTable(rows, { ...defaults, ...options });
-      const delimiter = options.format === 'csv' ? ',' : '\t';
-      const text = rows
-        .map((row) => row.map((cell) => String(cell ?? '')).join(delimiter))
-        .join('\r\n');
-      remember(text);
+      const { text, html } = serializeTable(rows, options.format ?? 'tsv');
+      remember(text, html);
     },
     readText: (options: ReadOptions = {}) => readText({ ...defaults, ...options }),
     readHtml: (options: ReadOptions = {}) => readHtml({ ...defaults, ...options }),
