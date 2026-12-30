@@ -61,6 +61,12 @@ const throwIfAborted = (signal?: AbortSignal): void => {
   if (signal?.aborted) throw abortError(signal);
 };
 
+const validateOperationOptions = (options: OperationOptions): void => {
+  if (options.timeout !== undefined && (!Number.isFinite(options.timeout) || options.timeout < 0)) {
+    throw new FerryError('INVALID_PAYLOAD', 'ferry: timeout must be a finite non-negative number');
+  }
+};
+
 /** Reject as soon as the signal aborts, even if the underlying promise never settles. */
 const raceAbort = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => {
   if (!signal) return promise;
@@ -93,8 +99,9 @@ const withDeadline = async <T>(
   options: OperationOptions,
   operation: (signal?: AbortSignal) => Promise<T>,
 ): Promise<T> => {
+  validateOperationOptions(options);
   throwIfAborted(options.signal);
-  if (!options.timeout || !Number.isFinite(options.timeout) || options.timeout < 0) {
+  if (options.timeout === undefined || options.timeout === 0) {
     return raceAbort(operation(options.signal), options.signal);
   }
   const controller = new AbortController();
@@ -139,6 +146,7 @@ export const copyWithResult = async (
   content: string,
   options: CopyOptions = false,
 ): Promise<CopyResult> => {
+  validateOperationOptions(typeof options === 'object' && options !== null ? options : {});
   if (!isSupported()) {
     throw new FerryError('UNSUPPORTED', 'ferry: no clipboard support detected in this environment');
   }
