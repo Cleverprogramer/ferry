@@ -933,6 +933,26 @@ export interface PasteHookOptions {
   onPaste?: (content: PasteContent, event: PasteEventLike) => void;
 }
 
+export interface ListenPasteOptions {
+  /** Cancel the browser's default paste behavior before calling the handler. */
+  preventDefault?: boolean;
+}
+
+/** Attach a synchronous paste handler and return a function that removes it. */
+export const listenPaste = (
+  target: EventTarget,
+  handler: (content: PasteContent, event: PasteEventLike) => void,
+  options: ListenPasteOptions = {},
+): (() => void) => {
+  const listener = (event: Event) => {
+    const pasteEvent = event as ClipboardEvent;
+    if (options.preventDefault) pasteEvent.preventDefault();
+    handler(parsePaste(pasteEvent), pasteEvent);
+  };
+  target.addEventListener('paste', listener);
+  return () => target.removeEventListener('paste', listener);
+};
+
 export type ClipboardDefaults = Omit<RichCopyOptions, 'html' | 'text'>;
 
 export interface ClipboardClientOptions extends ClipboardDefaults {

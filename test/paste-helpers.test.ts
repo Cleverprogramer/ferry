@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parsePaste } from '../src/index';
+import { listenPaste, parsePaste } from '../src/index';
 
 describe('parsePaste', () => {
   it('extracts text, markup and multiple files from the event', () => {
@@ -36,5 +36,34 @@ describe('parsePaste', () => {
       files: [],
       custom: {},
     });
+  });
+  it('listens synchronously and removes the listener during cleanup', () => {
+    const target = new EventTarget();
+    let calls = 0;
+    let receivedText = '';
+    const cleanup = listenPaste(target, (content) => {
+      calls++;
+      receivedText = content.text;
+    });
+    const event = new Event('paste', { cancelable: true });
+    Object.defineProperty(event, 'clipboardData', {
+      value: { types: ['text/plain'], getData: () => 'hello', files: [] },
+    });
+    target.dispatchEvent(event);
+    expect(receivedText).toBe('hello');
+    expect(event.defaultPrevented).toBe(false);
+    cleanup();
+    target.dispatchEvent(event);
+    expect(calls).toBe(1);
+  });
+  it('optionally prevents the browser default paste behavior', () => {
+    const target = new EventTarget();
+    const event = new Event('paste', { cancelable: true });
+    Object.defineProperty(event, 'clipboardData', {
+      value: { types: [], getData: () => '', files: [] },
+    });
+    listenPaste(target, () => {}, { preventDefault: true });
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
