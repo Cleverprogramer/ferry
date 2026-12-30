@@ -9,7 +9,11 @@ import { usePaste as sveltePaste } from '../src/use-clipboard-svelte';
 import type { PasteEventLike } from '../src/index';
 
 const event = {
-  clipboardData: { getData: (type: string) => (type === 'text/plain' ? 'hello' : ''), files: [] },
+  clipboardData: {
+    types: ['text/plain'],
+    getData: (type: string) => (type === 'text/plain' ? 'hello' : ''),
+    files: [],
+  },
   preventDefault: () => {},
 } as unknown as PasteEventLike;
 

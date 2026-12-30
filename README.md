@@ -383,16 +383,17 @@ for (const item of await readClipboard()) {
 
 ### Handle a paste event
 
-`parsePaste` reads the text, HTML and files already supplied by a paste event.
-Call it synchronously in the handler. The caller decides whether to prevent
-the browser's default paste behavior.
+`parsePaste` reads the text, HTML, files and nonstandard MIME payloads already
+supplied by a paste event. Custom string payloads are available by MIME type
+in `custom`; call it synchronously in the handler. The caller decides whether
+to prevent the browser's default paste behavior.
 
 ```ts
 import { parsePaste } from 'ferry';
 
 editor.addEventListener('paste', (event) => {
-  const { text, html, files } = parsePaste(event);
-  console.log(text, html, files);
+  const { text, html, files, custom } = parsePaste(event);
+  console.log(text, html, files, custom['application/x-example']);
 });
 ```
 
