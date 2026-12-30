@@ -9,6 +9,12 @@ for (const file of [
   'dist/vue.d.cts',
   'dist/svelte.d.ts',
   'dist/svelte.d.cts',
+  'dist/tables.d.ts',
+  'dist/tables.d.cts',
+  'dist/typed.d.ts',
+  'dist/typed.d.cts',
+  'dist/media.d.ts',
+  'dist/media.d.cts',
 ]) {
   const source = readFileSync(file, 'utf8');
   writeFileSync(file, source.replaceAll(`from './index'`, `from './index.js'`));
