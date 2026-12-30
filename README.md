@@ -473,3 +473,15 @@ const clipboard = createClipboard({ retries: 2, retryDelay: 100, timeout: 3000 }
 await clipboard.copy('hello');
 const text = await clipboard.readText({ timeout: 1000 });
 ```
+
+### Copy a canvas
+
+`copyCanvas` encodes a canvas as PNG and starts the browser clipboard write
+during the current user gesture. It accepts the shared `signal` and
+`timeout` options.
+
+```ts
+import { copyCanvas } from 'ferry';
+
+button.addEventListener('click', () => copyCanvas(canvas));
+```
