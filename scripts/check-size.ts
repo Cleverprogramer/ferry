@@ -17,6 +17,8 @@ const budgets: Array<[string, number]> = [
   ['dist/typed.cjs', 3584],
   ['dist/media.js', 3584],
   ['dist/media.cjs', 4096],
+  ['dist/snapshots.js', 4096],
+  ['dist/snapshots.cjs', 4608],
 ];
 
 let failed = false;
