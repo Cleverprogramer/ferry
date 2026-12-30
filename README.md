@@ -502,3 +502,24 @@ clipboard.clearHistory();
 
 Image copies are not retained. The history covers text operations, JSON,
 elements, tables and string-based `text/plain` clipboard items.
+
+### Clipboard mocks for tests
+
+Import `createClipboardMock` from the optional `ferry/testing` subpath.
+Install it for a test and restore the previous browser clipboard afterward.
+
+```ts
+import { createClipboardMock } from 'ferry/testing';
+
+const clipboard = createClipboardMock();
+clipboard.install();
+try {
+  await runAppAction();
+  expect(clipboard.getText()).toBe('copied value');
+} finally {
+  clipboard.restore();
+}
+```
+
+The mock supports text and multiple MIME items, and `setText` or `setItems`
+can seed paste scenarios.
