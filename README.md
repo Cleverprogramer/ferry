@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 ![Core bundle](https://img.shields.io/badge/core_gzipped-%3C8.5_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
-![Tests](https://img.shields.io/badge/tests-192_unit_+_15_e2e-8957e5)
+![Tests](https://img.shields.io/badge/tests-195_unit_+_15_e2e-8957e5)
 
 `import { copyToClipboard } from 'ferry'`
 
@@ -522,6 +522,11 @@ Run `bunx playwright install chromium firefox webkit` followed by
 `bun run test:e2e`. Chromium runs the full clipboard suite. Firefox and WebKit
 run the cross-browser gesture, paste and controlled clipboard tests because
 clipboard permission grants differ across engines.
+
+The E2E workflow also publishes a `clipboard-compatibility-report` artifact
+with each Playwright test name, browser project and final pass/fail status. The
+report is generated from Playwright's JSON output, including when an E2E test
+fails.
 
 ### Copy and paste tables
 

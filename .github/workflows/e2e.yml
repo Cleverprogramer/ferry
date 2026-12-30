@@ -20,3 +20,16 @@ jobs:
         run: bunx playwright install chromium firefox webkit --with-deps
       - name: Run e2e tests
         run: bun run test:e2e
+      - name: Generate browser compatibility report
+        if: always()
+        run: bun scripts/generate-compatibility-report.ts
+      - name: Upload browser compatibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipboard-compatibility-report
+          path: |
+            test-results/compatibility-report.json
+            test-results/compatibility-report.md
+          if-no-files-found: error
+          retention-days: 30

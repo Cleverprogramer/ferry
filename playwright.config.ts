@@ -6,6 +6,7 @@ export default defineConfig({
   testMatch: '**/*.pw.ts',
   timeout: 30000,
   fullyParallel: true,
+  reporter: [['list'], ['json', { outputFile: 'test-results/playwright-results.json' }]],
   use: {
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1000, height: 800 },
