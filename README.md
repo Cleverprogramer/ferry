@@ -573,12 +573,14 @@ Import the table, typed-data or media helpers from dedicated subpaths. Each
 entry includes only its selected feature and the core operations it needs.
 
 ```ts
-import { copyTable, parseTable } from 'ferry/tables';
+import { copyTable, listenPaste, parsePaste, parseTable } from 'ferry/tables';
 import { copyTyped, readTyped } from 'ferry/typed';
 import { copyCanvas } from 'ferry/media';
 ```
 
-The existing root exports continue to provide the full API.
+The tables entry point includes the paste helpers used to extract data before
+passing it to `parseTable`. The existing root exports continue to provide the
+full API.
 
 ### Reactive clipboard reads
 

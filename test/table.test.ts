@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { copyTable, parseTable } from '../src/index';
+import { listenPaste as tableListenPaste, parsePaste as tableParsePaste } from '../src/tables';
 
 afterEach(() => {
   Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -10,6 +11,10 @@ afterEach(() => {
 });
 
 describe('table clipboard helpers', () => {
+  it('exports paste helpers from the tables entry point', () => {
+    expect(tableParsePaste(null)).toEqual({ text: '', html: '', files: [], custom: {} });
+    expect(tableListenPaste).toBeTypeOf('function');
+  });
   it('copies HTML and quoted CSV text', async () => {
     let written: Record<string, Blob> = {};
     Object.defineProperty(globalThis, 'ClipboardItem', {
