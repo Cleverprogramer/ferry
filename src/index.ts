@@ -877,6 +877,26 @@ export const copyItems = (
 export const readClipboard = (options: ReadOptions = {}): Promise<ReadClipboardItem[]> =>
   withDeadline(options, (signal) => readClipboardImpl({ signal }));
 
+/** Copy Markdown with a plain-text representation for compatible editors. */
+export const copyMarkdown = (markdown: string, options: OperationOptions = {}): Promise<void> => {
+  if (!getCapabilities().asyncWriteItems) return copyToClipboard(markdown, options);
+  return copyItems([{ 'text/markdown': markdown, 'text/plain': markdown }], options);
+};
+
+/** Read Markdown when available, falling back to plain clipboard text. */
+export const readMarkdown = async (options: ReadOptions = {}): Promise<string> => {
+  if (getCapabilities().asyncReadItems) {
+    const items = await readClipboard(options);
+    for (const item of items) {
+      if (item['text/markdown']) return item['text/markdown'].text();
+    }
+    for (const item of items) {
+      if (item['text/plain']) return item['text/plain'].text();
+    }
+  }
+  return readText(options);
+};
+
 export type TableCell = string | number | boolean | null | undefined;
 export type TableRows = readonly (readonly TableCell[])[];
 

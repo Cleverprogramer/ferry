@@ -166,6 +166,19 @@ helper is also available from `ferry/typed`.
 const settings = await readJson<{ theme: string }>();
 ```
 
+### Markdown clipboard helpers
+
+`copyMarkdown(markdown, options?)` writes `text/markdown` and `text/plain`
+representations together when rich item writes are available, and otherwise
+writes plain text. `readMarkdown(options?)` prefers `text/markdown`, then
+`text/plain`, then the browser's plain-text read API. Both helpers accept
+`signal` and `timeout` options and are exported from `ferry/typed`.
+
+```ts
+await copyMarkdown('# Release notes');
+const markdown = await readMarkdown();
+```
+
 ### `readHtml(options?: ReadOptions): Promise<string>`
 
 Reads the clipboard's `text/html` slot (rich paste) — markup copied by ferry's rich path, or the HTML that browsers and docs apps place on the clipboard. Rejects with `UNSUPPORTED` where `ClipboardItem` is unavailable and `INVALID_PAYLOAD` when no html slot is present.
