@@ -73,7 +73,8 @@
     "dist",
     "!dist/use-clipboard.d.ts",
     "!dist/use-clipboard-vue.d.ts",
-    "!dist/use-clipboard-svelte.d.ts"
+    "!dist/use-clipboard-svelte.d.ts",
+    "!dist/adapter-options.d.ts"
   ],
   "peerDependencies": {
     "react": ">=17",

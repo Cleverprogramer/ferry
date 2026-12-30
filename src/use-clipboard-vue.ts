@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue';
+import { resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
@@ -11,6 +12,11 @@ import {
 export interface UseClipboardOptions {
   /** How long `copied` stays true before resetting. 0 disables the reset. */
   copiedTimeout?: number;
+  retries?: number;
+  retryDelay?: number;
+  timeout?: number;
+  prefer?: 'auto' | 'async' | 'fallback';
+  signal?: AbortSignal;
 }
 
 export interface UseClipboardReturn {
@@ -41,6 +47,7 @@ export interface UseClipboardReturn {
  */
 export function useClipboard({
   copiedTimeout = 2000,
+  ...defaults
 }: UseClipboardOptions = {}): UseClipboardReturn {
   const copied = ref(false);
   const loading = ref(false);
@@ -57,7 +64,7 @@ export function useClipboard({
     pending++;
     loading.value = true;
     try {
-      await copyToClipboard(content, options);
+      await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
       copied.value = true;
       error.value = null;
       if (copiedTimeout > 0 && typeof window !== 'undefined') {

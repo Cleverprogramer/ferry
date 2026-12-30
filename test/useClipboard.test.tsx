@@ -125,3 +125,31 @@ it('tracks overlapping copies in React loading state', async () => {
   });
   expect(result.current.loading).toBe(false);
 });
+
+it('applies hook-level defaults and lets call options override them', async () => {
+  let calls = 0;
+  setClipboard({
+    writeText: async () => {
+      if (++calls < 2) throw new Error('temporary');
+    },
+  });
+  const { result } = renderHook(() =>
+    useClipboard({ copiedTimeout: 0, retries: 1, retryDelay: 0 }),
+  );
+  await act(async () => {
+    expect(await result.current.copy('default')).toBe(true);
+  });
+  expect(calls).toBe(2);
+
+  calls = 0;
+  setClipboard({
+    writeText: async () => {
+      calls++;
+      throw new Error('temporary');
+    },
+  });
+  await act(async () => {
+    expect(await result.current.copy('override', { retries: 0 })).toBe(false);
+  });
+  expect(calls).toBe(1);
+});
