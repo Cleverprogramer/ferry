@@ -37,6 +37,16 @@ describe('copyJson', () => {
       expect((err as FerryError).code).toBe('INVALID_PAYLOAD');
     }
   });
+  it('rejects values that produce no JSON output and still copies null', async () => {
+    const written: unknown[] = [];
+    setClipboard({ writeText: async (text: unknown) => void written.push(text) });
+
+    for (const value of [undefined, () => {}, Symbol('value')]) {
+      await expect(copyJson(value)).rejects.toMatchObject({ code: 'INVALID_PAYLOAD' });
+    }
+    await copyJson(null);
+    expect(written).toEqual(['null']);
+  });
 });
 
 describe('readJson', () => {
