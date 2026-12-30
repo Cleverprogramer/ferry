@@ -94,3 +94,15 @@ test('readHtml surfaces the rich slot copied earlier', async ({ page }) => {
   await page.locator('button[data-act="readHtml"]').click();
   await expect(page.locator('#outRead')).toContainText('html slot');
 });
+
+test('clipboard inspector lists types and safely previews text', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: 'http://127.0.0.1:4173',
+  });
+  await page.goto('/');
+  await page.evaluate(() => navigator.clipboard.writeText('<img src=x onerror=alert(1)>'));
+  await page.locator('button[data-act="inspectClipboard"]').click();
+  const output = page.locator('#inspector-out');
+  await expect(output).toContainText('text/plain: <img src=x onerror=alert(1)>');
+  await expect(output.locator('img')).toHaveCount(0);
+});
