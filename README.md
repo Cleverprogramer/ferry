@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C5_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C5.5_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -485,3 +485,20 @@ import { copyCanvas } from 'ferry';
 
 button.addEventListener('click', () => copyCanvas(canvas));
 ```
+
+### Optional in-memory copy history
+
+Pass `historyLimit` to `createClipboard` to keep a bounded list of successful
+text and rich-text copies in memory. History is disabled by default. Entries
+are local to the client and can be replayed or cleared.
+
+```ts
+const clipboard = createClipboard({ historyLimit: 20 });
+await clipboard.copy('hello');
+const [latest] = clipboard.getHistory();
+await clipboard.replay(latest.id);
+clipboard.clearHistory();
+```
+
+Image copies are not retained. The history covers text operations, JSON,
+elements, tables and string-based `text/plain` clipboard items.

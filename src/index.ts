@@ -866,8 +866,34 @@ export interface PasteHookOptions {
 
 export type ClipboardDefaults = Omit<RichCopyOptions, 'html' | 'text'>;
 
+export interface ClipboardClientOptions extends ClipboardDefaults {
+  /** Maximum number of successful text and rich-text copies retained in memory. Zero disables history. */
+  historyLimit?: number;
+}
+
+export interface ClipboardHistoryEntry {
+  id: number;
+  text: string;
+  html?: string;
+  createdAt: number;
+}
+
 /** Create a reusable clipboard client with overridable operation defaults. */
-export const createClipboard = (defaults: ClipboardDefaults = {}) => {
+export const createClipboard = (clientOptions: ClipboardClientOptions = {}) => {
+  const { historyLimit: requestedLimit = 0, ...defaults } = clientOptions;
+  const limit = Number.isFinite(requestedLimit) ? Math.max(0, Math.floor(requestedLimit)) : 0;
+  let nextHistoryId = 1;
+  const entries: ClipboardHistoryEntry[] = [];
+  const remember = (text: string, html?: string): void => {
+    if (!limit) return;
+    entries.push({
+      id: nextHistoryId++,
+      text,
+      ...(html === undefined ? {} : { html }),
+      createdAt: Date.now(),
+    });
+    if (entries.length > limit) entries.splice(0, entries.length - limit);
+  };
   const copyOptions = (content: string, options: CopyOptions = false): RichCopyOptions => ({
     ...defaults,
     ...(options === true
@@ -877,30 +903,71 @@ export const createClipboard = (defaults: ClipboardDefaults = {}) => {
         : {}),
   });
   return {
-    copy: (content: string, options?: CopyOptions) =>
-      copyToClipboard(content, copyOptions(content, options)),
-    copyWithResult: (content: string, options?: CopyOptions) =>
-      copyWithResult(content, copyOptions(content, options)),
-    copyItems: (items: readonly ClipboardFormats[], options: ReadOptions = {}) =>
-      copyItems(items, { ...defaults, ...options }),
+    copy: async (content: string, options?: CopyOptions) => {
+      const resolved = copyOptions(content, options);
+      await copyToClipboard(content, resolved);
+      remember(resolved.text ?? content, resolved.html ?? (options === true ? content : undefined));
+    },
+    copyWithResult: async (content: string, options?: CopyOptions) => {
+      const resolved = copyOptions(content, options);
+      const result = await copyWithResult(content, resolved);
+      remember(resolved.text ?? content, resolved.html ?? (options === true ? content : undefined));
+      return result;
+    },
+    copyItems: async (items: readonly ClipboardFormats[], options: ReadOptions = {}) => {
+      await copyItems(items, { ...defaults, ...options });
+      const first = items[0];
+      if (typeof first?.['text/plain'] === 'string') {
+        remember(
+          first['text/plain'],
+          typeof first['text/html'] === 'string' ? first['text/html'] : undefined,
+        );
+      }
+    },
     copyCanvas: (canvas: HTMLCanvasElement, options: OperationOptions = {}) =>
       copyCanvas(canvas, { ...defaults, ...options }),
     copyImage: (
       source: Parameters<typeof copyImage>[0],
       options: Parameters<typeof copyImage>[1] = {},
     ) => copyImage(source, { ...defaults, ...options }),
-    copyJson: (value: unknown, pretty = false, options: RichCopyOptions = {}) =>
-      copyJson(value, pretty, { ...defaults, ...options }),
-    copyElement: (element: Element, options: RichCopyOptions = {}) =>
-      copyElement(element, { ...defaults, ...options }),
-    copyTable: (rows: TableRows, options: TableCopyOptions = {}) =>
-      copyTable(rows, { ...defaults, ...options }),
+    copyJson: async (value: unknown, pretty = false, options: RichCopyOptions = {}) => {
+      const json = JSON.stringify(value, null, pretty ? 2 : undefined);
+      await copyJson(value, pretty, { ...defaults, ...options });
+      if (json !== undefined) remember(json);
+    },
+    copyElement: async (element: Element, options: RichCopyOptions = {}) => {
+      await copyElement(element, { ...defaults, ...options });
+      remember(options.text ?? element.textContent ?? '', options.html ?? element.outerHTML);
+    },
+    copyTable: async (rows: TableRows, options: TableCopyOptions = {}) => {
+      await copyTable(rows, { ...defaults, ...options });
+      const delimiter = options.format === 'csv' ? ',' : '\t';
+      const text = rows
+        .map((row) => row.map((cell) => String(cell ?? '')).join(delimiter))
+        .join('\r\n');
+      remember(text);
+    },
     readText: (options: ReadOptions = {}) => readText({ ...defaults, ...options }),
     readHtml: (options: ReadOptions = {}) => readHtml({ ...defaults, ...options }),
     readImage: (options: ReadOptions = {}) => readImage({ ...defaults, ...options }),
     readFiles: (options: ReadOptions = {}) => readFiles({ ...defaults, ...options }),
     readClipboard: (options: ReadOptions = {}) => readClipboard({ ...defaults, ...options }),
     clear: (options: ReadOptions = {}) => clear({ ...defaults, ...options }),
+    getHistory: (): ClipboardHistoryEntry[] => entries.map((entry) => ({ ...entry })),
+    clearHistory: (): void => {
+      entries.length = 0;
+    },
+    replay: async (id: number, options: RichCopyOptions = {}) => {
+      const entry = entries.find((candidate) => candidate.id === id);
+      if (!entry)
+        throw new FerryError('INVALID_PAYLOAD', 'ferry: clipboard history entry was not found');
+      await copyToClipboard(entry.text, {
+        ...defaults,
+        ...(entry.html ? { html: entry.html } : {}),
+        ...options,
+      });
+      return entry;
+    },
   };
 };
 
