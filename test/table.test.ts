@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { copyTable, parseTable } from '../src/index';
-import { listenPaste as tableListenPaste, parsePaste as tableParsePaste } from '../src/tables';
+import { copyTable, parseTable, readTable } from '../src/index';
+import {
+  listenPaste as tableListenPaste,
+  parsePaste as tableParsePaste,
+  readTable as tableReadTable,
+} from '../src/tables';
 
 afterEach(() => {
   Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -8,12 +12,16 @@ afterEach(() => {
     value: undefined,
   });
   Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: undefined });
+  Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: undefined });
 });
 
 describe('table clipboard helpers', () => {
   it('exports paste helpers from the tables entry point', () => {
     expect(tableParsePaste(null)).toEqual({ text: '', html: '', files: [], custom: {} });
     expect(tableListenPaste).toBeTypeOf('function');
+  });
+  it('exports readTable from the tables entry point', () => {
+    expect(tableReadTable).toBe(readTable);
   });
   it('copies HTML and quoted CSV text', async () => {
     let written: Record<string, Blob> = {};
@@ -58,5 +66,56 @@ describe('table clipboard helpers', () => {
     expect(
       parseTable({ text: 'fallback', html: '<table><tr><td>A</td><td>B</td></tr></table>' }),
     ).toEqual([['A', 'B']]);
+  });
+  it('reads HTML tables and falls back to delimited clipboard text', async () => {
+    Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: class {} });
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        read: async () => [
+          {
+            types: ['text/plain', 'text/html'],
+            getType: async (type: string) =>
+              new Blob([
+                type === 'text/html' ? '<table><tr><td>A</td><td>B</td></tr></table>' : 'x,y',
+              ]),
+          },
+        ],
+      },
+    });
+    expect(await readTable()).toEqual([['A', 'B']]);
+
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => 'a,b\n1,2' },
+    });
+    expect(await readTable({ format: 'csv' })).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ]);
+  });
+  it('returns empty rows for empty text and supports forced TSV', async () => {
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => '' },
+    });
+    expect(await readTable()).toEqual([]);
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => 'a,b\n1,2' },
+    });
+    expect(await readTable({ format: 'tsv' })).toEqual([['a,b'], ['1,2']]);
+  });
+  it('preserves clipboard read errors', async () => {
+    Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: class {} });
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        read: async () => {
+          throw new Error('blocked');
+        },
+      },
+    });
+    await expect(readTable()).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
   });
 });

@@ -207,6 +207,17 @@ for (const file of await readFiles()) {
 }
 ```
 
+### `readTable(options?: ReadTableOptions): Promise<string[][]>`
+
+Reads the clipboard and parses the first HTML table when available, otherwise
+parses plain text as TSV when it contains tabs or CSV by default. Set
+`format: 'csv'` or `format: 'tsv'` to choose explicitly. It is also available
+from `ferry/tables`.
+
+```ts
+const rows = await readTable({ format: 'csv' });
+```
+
 ### `clear(options?: ReadOptions): Promise<void>`
 
 Overwrites the clipboard with an empty string. Rejects where the async Clipboard API is unavailable or denied; accepts `{ signal }` like every other API.
