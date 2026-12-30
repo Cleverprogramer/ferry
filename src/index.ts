@@ -747,6 +747,8 @@ export interface PasteContent {
   text: string;
   html: string;
   files: File[];
+  /** Text payloads keyed by nonstandard MIME type. */
+  custom: Record<string, string>;
 }
 
 /**
@@ -755,11 +757,18 @@ export interface PasteContent {
  */
 export const parsePaste = (source: ClipboardEvent | DataTransfer | null): PasteContent => {
   const data = source && 'clipboardData' in source ? source.clipboardData : source;
-  if (!data) return { text: '', html: '', files: [] };
+  if (!data) return { text: '', html: '', files: [], custom: {} };
+  const custom: Record<string, string> = {};
+  for (const type of Array.from(data.types)) {
+    if (type !== 'text/plain' && type !== 'text/html' && type !== 'Files') {
+      custom[type] = data.getData(type);
+    }
+  }
   return {
     text: data.getData('text/plain'),
     html: data.getData('text/html'),
     files: Array.from(data.files),
+    custom,
   };
 };
 
