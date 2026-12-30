@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C6.5_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C6.8_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -154,6 +154,16 @@ Reads the clipboard's current text content. Rejects when reading is unsupported 
 
 ```ts
 const pasted = await readText({ signal: controller.signal });
+```
+
+### `readJson<T = unknown>(options?: ReadOptions): Promise<T>`
+
+Reads clipboard text and parses it as JSON. Invalid JSON rejects with
+`INVALID_PAYLOAD`; clipboard permission and support errors are preserved. This
+helper is also available from `ferry/typed`.
+
+```ts
+const settings = await readJson<{ theme: string }>();
 ```
 
 ### `readHtml(options?: ReadOptions): Promise<string>`
@@ -481,6 +491,7 @@ import { createClipboard } from 'ferry';
 const clipboard = createClipboard({ retries: 2, retryDelay: 100, timeout: 3000 });
 await clipboard.copy('hello');
 const text = await clipboard.readText({ timeout: 1000 });
+const settings = await clipboard.readJson<{ theme: string }>();
 ```
 
 ### Copy a canvas
