@@ -69,8 +69,22 @@ const raceAbort = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => 
       reject(abortError(signal));
       return;
     }
-    signal.addEventListener('abort', () => reject(abortError(signal)));
-    promise.then(resolve, reject);
+    const onAbort = () => {
+      cleanup();
+      reject(abortError(signal));
+    };
+    const cleanup = () => signal.removeEventListener('abort', onAbort);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        cleanup();
+        reject(error);
+      },
+    );
   });
 };
 
