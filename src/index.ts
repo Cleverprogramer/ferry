@@ -983,6 +983,24 @@ export const parseTable = (
   return rows;
 };
 
+export interface ReadTableOptions extends ReadOptions {
+  /** Force CSV or TSV parsing for plain-text clipboard content. */
+  format?: 'csv' | 'tsv';
+}
+
+/** Read the clipboard and parse an HTML table or delimited text. */
+export const readTable = async (options: ReadTableOptions = {}): Promise<string[][]> => {
+  if (getCapabilities().asyncReadItems) {
+    const items = await readClipboard(options);
+    for (const item of items) {
+      const html = await item['text/html']?.text();
+      const text = await item['text/plain']?.text();
+      if (html || text) return parseTable({ html: html ?? '', text: text ?? '' }, options.format);
+    }
+  }
+  return parseTable(await readText(options), options.format);
+};
+
 /** Write one arbitrary typed Blob to the clipboard. */
 export const copyBlob = (
   blob: Blob,
