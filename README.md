@@ -523,3 +523,9 @@ try {
 
 The mock supports text and multiple MIME items, and `setText` or `setItems`
 can seed paste scenarios.
+
+### Clipboard inspector playground
+
+The live playground includes an inspector that reads formats after a deliberate
+button press. It displays text previews as plain text, so clipboard markup is
+never rendered as HTML.

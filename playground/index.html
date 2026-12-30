@@ -77,6 +77,12 @@
     <script src="./react-demo.bundle.js"></script>
   </section>
   <section style="grid-column:1/-1">
+    <h2>🧪 Clipboard inspector</h2>
+    <p style="color:var(--muted);font-size:.8rem;margin-bottom:8px">Read the clipboard after a button press and inspect available formats.</p>
+    <button class="ghost" data-act="inspectClipboard">Inspect clipboard</button>
+    <pre id="inspector-out" class="out" aria-live="polite"></pre>
+  </section>
+  <section style="grid-column:1/-1">
     <h2>🔍 capabilities — what this browser can do</h2>
     <pre id="caps-out" class="out">checking capabilities…</pre>
   </section>
@@ -147,6 +153,22 @@
       catch (e) { err('outJson', e); }
     },
     async supported() { show('outJson', 'Ferry.isSupported() → ' + Ferry.isSupported()); },
+    async inspectClipboard() {
+      try {
+        const items = await Ferry.readClipboard();
+        if (!items.length) { show('inspector-out', '(clipboard is empty)'); return; }
+        const rows = await Promise.all(items.map(async (item, index) => {
+          const formats = await Promise.all(Object.entries(item).map(async ([type, blob]) => {
+            if (!type.startsWith('text/')) return type + ' (' + blob.size + ' bytes)';
+            const value = (await blob.text()).replace(/\s+/g, ' ').slice(0, 180);
+            return type + ': ' + value;
+          }));
+          return 'Item ' + (index + 1) + '\n' + formats.join('\n');
+        }));
+        show('inspector-out', rows.join('\n\n'));
+      } catch (e) { err('inspector-out', e); }
+    },
+
     async readText() {
       try { show('outRead', await Ferry.readText()); }
       catch (e) { err('outRead', e); }
