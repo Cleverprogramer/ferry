@@ -1,10 +1,11 @@
 import { ref, type Ref } from 'vue';
-import { resolveHookCopyOptions } from './adapter-options';
+import { createClipboardHookHistory, resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
   readClipboard,
   type CopyOptions,
+  type ClipboardHistoryEntry,
   type PasteContent,
   type PasteEventLike,
   type PasteHookOptions,
@@ -20,6 +21,8 @@ export interface UseClipboardOptions {
   timeout?: number;
   prefer?: 'auto' | 'async' | 'fallback';
   signal?: AbortSignal;
+  /** Maximum number of successful copies to retain in memory. Zero disables history. */
+  historyLimit?: number;
 }
 
 export interface UseClipboardReturn {
@@ -33,6 +36,12 @@ export interface UseClipboardReturn {
   error: Ref<Error | null>;
   /** Manually clear copied/error state. */
   reset: () => void;
+  /** Most recent successful copies, oldest first. */
+  history: Ref<ClipboardHistoryEntry[]>;
+  /** Copy a retained history entry without adding a duplicate entry. */
+  replay: (id: number) => Promise<boolean>;
+  /** Remove all retained copy entries. */
+  clearHistory: () => void;
 }
 
 /**
@@ -50,6 +59,7 @@ export interface UseClipboardReturn {
  */
 export function useClipboard({
   copiedTimeout = 2000,
+  historyLimit = 0,
   ...defaults
 }: UseClipboardOptions = {}): UseClipboardReturn {
   const copied = ref(false);
@@ -57,6 +67,8 @@ export function useClipboard({
   let pending = 0;
   let requestId = 0;
   const error = ref<Error | null>(null);
+  const history = ref<ClipboardHistoryEntry[]>([]);
+  const historyStore = createClipboardHookHistory(historyLimit);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const reset = () => {
@@ -65,12 +77,18 @@ export function useClipboard({
     error.value = null;
   };
 
-  const copy = async (content: string, options?: CopyOptions): Promise<boolean> => {
+  const performCopy = async (
+    content: string,
+    options: CopyOptions | undefined,
+    remember: boolean,
+  ): Promise<boolean> => {
     const thisRequest = ++requestId;
     pending++;
     loading.value = true;
+    const resolved = resolveHookCopyOptions(content, defaults, options);
     try {
-      await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
+      await copyToClipboard(content, resolved);
+      if (remember) history.value = historyStore.record(resolved.text ?? content, resolved.html);
       if (thisRequest === requestId) {
         copied.value = true;
         error.value = null;
@@ -92,7 +110,25 @@ export function useClipboard({
     }
   };
 
-  return { copy, copied, loading, error, reset };
+  const copy = (content: string, options?: CopyOptions) => performCopy(content, options, true);
+  const replay = (id: number): Promise<boolean> => {
+    const entry = historyStore.find(id);
+    if (!entry) return Promise.resolve(false);
+    return performCopy(
+      entry.text,
+      {
+        text: entry.text,
+        ...(entry.html === undefined ? {} : { html: entry.html }),
+      },
+      false,
+    );
+  };
+  const clearHistory = () => {
+    historyStore.clear();
+    history.value = [];
+  };
+
+  return { copy, copied, loading, error, reset, history, replay, clearHistory };
 }
 
 /** Vue refs and event handler for paste content. */

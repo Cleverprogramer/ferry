@@ -581,6 +581,21 @@ clipboard.clearHistory();
 Image copies are not retained. The history covers text operations, JSON,
 elements, tables and string-based `text/plain` clipboard items.
 
+React, Vue and Svelte `useClipboard` adapters also accept `historyLimit` and
+return reactive history with `replay(id)` and `clearHistory()` methods. They
+retain only successful text and rich-text copies and leave history off by
+default. React exposes an array, Vue exposes a `Ref`, and Svelte exposes a
+`Readable` store.
+
+```ts
+import { useClipboard } from 'ferry/react';
+
+function CopyButton() {
+  const { copy, history, replay, clearHistory } = useClipboard({ historyLimit: 10 });
+  return <button onClick={() => history.at(-1) && replay(history.at(-1)!.id)}>Replay latest ({history.length})</button>;
+}
+```
+
 ### Clipboard mocks for tests
 
 Import `createClipboardMock` from the optional `ferry/testing` subpath.
