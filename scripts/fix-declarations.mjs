@@ -15,6 +15,8 @@ for (const file of [
   'dist/typed.d.cts',
   'dist/media.d.ts',
   'dist/media.d.cts',
+  'dist/snapshots.d.ts',
+  'dist/snapshots.d.cts',
 ]) {
   const source = readFileSync(file, 'utf8');
   writeFileSync(file, source.replaceAll(`from './index'`, `from './index.js'`));

@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 ![Core bundle](https://img.shields.io/badge/core_gzipped-%3C8.5_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
-![Tests](https://img.shields.io/badge/tests-189_unit_+_14_e2e-8957e5)
+![Tests](https://img.shields.io/badge/tests-192_unit_+_14_e2e-8957e5)
 
 `import { copyToClipboard } from 'ferry'`
 
@@ -600,6 +600,23 @@ clipboard.clearHistory();
 Image copies are not retained. The history covers text operations, JSON,
 elements, tables and string-based `text/plain` clipboard items.
 
+### Local clipboard snapshots
+
+The optional `ferry/snapshots` entry point provides `snapshotClipboard()` and
+`restoreClipboard()`. Snapshots preserve MIME item boundaries with each
+payload encoded as base64. Restore validates the version and payload size
+before writing. Both helpers keep processing local; the snapshot remains in
+your application unless you store or share it. Clipboard snapshots can contain
+sensitive data, so treat them like the original clipboard. The combined payload
+limit defaults to 5 MiB and can be changed with `maxBytes`.
+
+```ts
+import { restoreClipboard, snapshotClipboard } from 'ferry/snapshots';
+
+const snapshot = await snapshotClipboard();
+await restoreClipboard(snapshot);
+```
+
 React, Vue and Svelte `useClipboard` adapters also accept `historyLimit` and
 return reactive history with `replay(id)` and `clearHistory()` methods. They
 retain only successful text and rich-text copies and leave history off by
@@ -672,7 +689,7 @@ useClipboard({ retries: 2, timeout: 3000 }) sets defaults for every call.
 
 ### Optional feature entry points
 
-Import the table, typed-data or media helpers from dedicated subpaths. Each
+Import the table, typed-data, media or snapshot helpers from dedicated subpaths. Each
 entry includes only its selected feature and the core operations it needs.
 
 ```ts
