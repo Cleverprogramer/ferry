@@ -3,10 +3,13 @@ import { resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
+  readClipboard,
   type CopyOptions,
   type PasteContent,
   type PasteEventLike,
   type PasteHookOptions,
+  type ReadOptions,
+  type ReadClipboardItem,
 } from './index';
 
 export interface UseClipboardOptions {
@@ -47,6 +50,7 @@ export function useClipboard({
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const pendingRef = useRef(0);
+  const requestRef = useRef(0);
   const [error, setError] = useState<Error | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
 
@@ -57,26 +61,32 @@ export function useClipboard({
   }, []);
 
   const reset = useCallback(() => {
+    requestRef.current++;
     setCopied(false);
     setError(null);
   }, []);
 
   const copy = useCallback(
     async (content: string, options?: CopyOptions): Promise<boolean> => {
+      const requestId = ++requestRef.current;
       pendingRef.current++;
       setLoading(true);
       try {
         await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
-        setCopied(true);
-        setError(null);
-        if (copiedTimeout > 0 && typeof window !== 'undefined') {
-          window.clearTimeout(timerRef.current);
-          timerRef.current = window.setTimeout(() => setCopied(false), copiedTimeout);
+        if (requestId === requestRef.current) {
+          setCopied(true);
+          setError(null);
+          if (copiedTimeout > 0 && typeof window !== 'undefined') {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = window.setTimeout(() => setCopied(false), copiedTimeout);
+          }
         }
         return true;
       } catch (err) {
-        setCopied(false);
-        setError(err as Error);
+        if (requestId === requestRef.current) {
+          setCopied(false);
+          setError(err as Error);
+        }
         return false;
       } finally {
         pendingRef.current--;
@@ -102,4 +112,49 @@ export function usePaste({ onPaste }: PasteHookOptions = {}) {
   );
   const reset = useCallback(() => setContent(null), []);
   return { content, handlePaste, reset };
+}
+
+export interface UseReadClipboardResult {
+  data: ReadClipboardItem[] | null;
+  loading: boolean;
+  error: Error | null;
+  read: (options?: ReadOptions) => Promise<ReadClipboardItem[] | null>;
+  reset: () => void;
+}
+
+/** React state for an explicit clipboard read. */
+export function useReadClipboard(defaults: ReadOptions = {}): UseReadClipboardResult {
+  const [data, setData] = useState<ReadClipboardItem[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const pendingRef = useRef(0);
+  const requestRef = useRef(0);
+  const read = useCallback(
+    async (options: ReadOptions = {}) => {
+      const requestId = ++requestRef.current;
+      pendingRef.current++;
+      setLoading(true);
+      try {
+        const result = await readClipboard({ ...defaults, ...options });
+        if (requestId === requestRef.current) {
+          setData(result);
+          setError(null);
+        }
+        return result;
+      } catch (err) {
+        if (requestId === requestRef.current) setError(err as Error);
+        return null;
+      } finally {
+        pendingRef.current--;
+        setLoading(pendingRef.current > 0);
+      }
+    },
+    [defaults.signal, defaults.timeout],
+  );
+  const reset = useCallback(() => {
+    requestRef.current++;
+    setData(null);
+    setError(null);
+  }, []);
+  return { data, loading, error, read, reset };
 }

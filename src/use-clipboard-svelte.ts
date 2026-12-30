@@ -3,10 +3,13 @@ import { resolveHookCopyOptions } from './adapter-options';
 import {
   copyToClipboard,
   parsePaste,
+  readClipboard,
   type CopyOptions,
   type PasteContent,
   type PasteEventLike,
   type PasteHookOptions,
+  type ReadOptions,
+  type ReadClipboardItem,
 } from './index';
 
 export interface UseClipboardOptions {
@@ -51,29 +54,36 @@ export function useClipboard({
   const copied = writable(false);
   const loading = writable(false);
   let pending = 0;
+  let requestId = 0;
   const error = writable<Error | null>(null);
   let timer: number | undefined;
 
   const reset = () => {
+    requestId++;
     copied.set(false);
     error.set(null);
   };
 
   const copy = async (content: string, options?: CopyOptions): Promise<boolean> => {
+    const thisRequest = ++requestId;
     pending++;
     loading.set(true);
     try {
       await copyToClipboard(content, resolveHookCopyOptions(content, defaults, options));
-      copied.set(true);
-      error.set(null);
-      if (copiedTimeout > 0 && typeof window !== 'undefined') {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => copied.set(false), copiedTimeout);
+      if (thisRequest === requestId) {
+        copied.set(true);
+        error.set(null);
+        if (copiedTimeout > 0 && typeof window !== 'undefined') {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => copied.set(false), copiedTimeout);
+        }
       }
       return true;
     } catch (err) {
-      copied.set(false);
-      error.set(err as Error);
+      if (thisRequest === requestId) {
+        copied.set(false);
+        error.set(err as Error);
+      }
       return false;
     } finally {
       pending--;
@@ -94,4 +104,43 @@ export function usePaste({ onPaste }: PasteHookOptions = {}) {
   };
   const reset = () => content.set(null);
   return { content: content as Readable<PasteContent | null>, handlePaste, reset };
+}
+
+export function useReadClipboard(defaults: ReadOptions = {}) {
+  const data = writable<ReadClipboardItem[] | null>(null);
+  const loading = writable(false);
+  const error = writable<Error | null>(null);
+  let pending = 0;
+  let requestId = 0;
+  const read = async (options: ReadOptions = {}) => {
+    const thisRequest = ++requestId;
+    pending++;
+    loading.set(true);
+    try {
+      const result = await readClipboard({ ...defaults, ...options });
+      if (thisRequest === requestId) {
+        data.set(result);
+        error.set(null);
+      }
+      return result;
+    } catch (err) {
+      if (thisRequest === requestId) error.set(err as Error);
+      return null;
+    } finally {
+      pending--;
+      loading.set(pending > 0);
+    }
+  };
+  const reset = () => {
+    requestId++;
+    data.set(null);
+    error.set(null);
+  };
+  return {
+    data: data as Readable<ReadClipboardItem[] | null>,
+    loading: loading as Readable<boolean>,
+    error: error as Readable<Error | null>,
+    read,
+    reset,
+  };
 }
