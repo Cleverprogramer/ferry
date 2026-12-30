@@ -460,3 +460,16 @@ function PasteArea() {
 
 Vue exposes `content` as a ref and Svelte as a readable store. All three hooks
 provide `reset()` to clear the last paste.
+
+### Reusable clipboard client
+
+Create a client to share retry, timeout and cancellation defaults. Options
+passed to an individual call override the defaults.
+
+```ts
+import { createClipboard } from 'ferry';
+
+const clipboard = createClipboard({ retries: 2, retryDelay: 100, timeout: 3000 });
+await clipboard.copy('hello');
+const text = await clipboard.readText({ timeout: 1000 });
+```
