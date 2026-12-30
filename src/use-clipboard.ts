@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { copyToClipboard, type CopyOptions } from './index';
+import {
+  copyToClipboard,
+  parsePaste,
+  type CopyOptions,
+  type PasteContent,
+  type PasteEventLike,
+  type PasteHookOptions,
+} from './index';
 
 export interface UseClipboardOptions {
   /** How long `copied` stays true before resetting. 0 disables the reset. */
@@ -73,4 +80,19 @@ export function useClipboard({
   );
 
   return { copy, copied, loading, error, reset };
+}
+
+/** React state and event handler for paste content. */
+export function usePaste({ onPaste }: PasteHookOptions = {}) {
+  const [content, setContent] = useState<PasteContent | null>(null);
+  const handlePaste = useCallback(
+    (event: PasteEventLike) => {
+      const next = parsePaste(event.clipboardData);
+      setContent(next);
+      onPaste?.(next, event);
+    },
+    [onPaste],
+  );
+  const reset = useCallback(() => setContent(null), []);
+  return { content, handlePaste, reset };
 }

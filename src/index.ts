@@ -851,3 +851,14 @@ export const parseTable = (
   }
   return rows;
 };
+
+/** The portion of a paste event used by the framework adapters. */
+export interface PasteEventLike {
+  clipboardData: DataTransfer | null;
+  preventDefault(): void;
+}
+
+export interface PasteHookOptions {
+  /** Called synchronously after extracting the paste content. */
+  onPaste?: (content: PasteContent, event: PasteEventLike) => void;
+}
