@@ -473,7 +473,7 @@ export const copyJson = async (
   pretty = false,
   options: RichCopyOptions = {},
 ): Promise<void> => {
-  let json: string;
+  let json: string | undefined;
   try {
     json = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value);
   } catch (err) {
@@ -481,6 +481,9 @@ export const copyJson = async (
       'INVALID_PAYLOAD',
       `ferry: value is not JSON-serializable (${(err as Error).message})`,
     );
+  }
+  if (json === undefined) {
+    throw new FerryError('INVALID_PAYLOAD', 'ferry: value is not JSON-serializable');
   }
 
   return copyToClipboard(json, options);
