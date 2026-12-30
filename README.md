@@ -442,3 +442,21 @@ editor.addEventListener('paste', (event) => {
   console.log(rows);
 });
 ```
+
+### Framework paste hooks
+
+The React, Vue and Svelte subpaths also export `usePaste`. Attach
+`handlePaste` to a paste event and read the reactive `content`. The optional
+`onPaste` callback runs during the event and can call `preventDefault()`.
+
+```tsx
+import { usePaste } from 'ferry/react';
+
+function PasteArea() {
+  const { handlePaste, content, reset } = usePaste();
+  return <textarea onPaste={handlePaste} placeholder={content?.text ?? 'Paste here'} />;
+}
+```
+
+Vue exposes `content` as a ref and Svelte as a readable store. All three hooks
+provide `reset()` to clear the last paste.

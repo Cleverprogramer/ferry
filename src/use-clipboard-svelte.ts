@@ -1,5 +1,12 @@
 import { writable, type Readable } from 'svelte/store';
-import { copyToClipboard, type CopyOptions } from './index';
+import {
+  copyToClipboard,
+  parsePaste,
+  type CopyOptions,
+  type PasteContent,
+  type PasteEventLike,
+  type PasteHookOptions,
+} from './index';
 
 export interface UseClipboardOptions {
   /** How long `copied` stays true before resetting. 0 disables the reset. */
@@ -68,4 +75,16 @@ export function useClipboard({
   };
 
   return { copy, copied, loading, error, reset };
+}
+
+/** Svelte store and event handler for paste content. */
+export function usePaste({ onPaste }: PasteHookOptions = {}) {
+  const content = writable<PasteContent | null>(null);
+  const handlePaste = (event: PasteEventLike) => {
+    const next = parsePaste(event.clipboardData);
+    content.set(next);
+    onPaste?.(next, event);
+  };
+  const reset = () => content.set(null);
+  return { content: content as Readable<PasteContent | null>, handlePaste, reset };
 }
