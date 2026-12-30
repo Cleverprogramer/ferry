@@ -770,3 +770,84 @@ export const copyItems = (
 /** Read grouped MIME representations with optional cancellation and deadline. */
 export const readClipboard = (options: ReadOptions = {}): Promise<ReadClipboardItem[]> =>
   withDeadline(options, (signal) => readClipboardImpl({ signal }));
+
+export type TableCell = string | number | boolean | null | undefined;
+export type TableRows = readonly (readonly TableCell[])[];
+
+export interface TableCopyOptions extends Omit<RichCopyOptions, 'html' | 'text'> {
+  /** Format for the plain-text representation. HTML is also included. */
+  format?: 'tsv' | 'csv';
+}
+
+const escapeCell = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Copy rows as a rich HTML table and a TSV or CSV text representation. */
+export const copyTable = async (rows: TableRows, options: TableCopyOptions = {}): Promise<void> => {
+  const { format = 'tsv', ...copyOptions } = options;
+  const cells = rows.map((row) => row.map((cell) => String(cell ?? '')));
+  const delimiter = format === 'csv' ? ',' : '\t';
+  const text = cells
+    .map((row) =>
+      row
+        .map((cell) =>
+          cell.includes(delimiter) || /["\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell,
+        )
+        .join(delimiter),
+    )
+    .join('\r\n');
+  const html = `<table>${cells
+    .map((row) => `<tr>${row.map((cell) => `<td>${escapeCell(cell)}</td>`).join('')}</tr>`)
+    .join('')}</table>`;
+  return copyToClipboard(text, { ...copyOptions, text, html });
+};
+
+/**
+ * Parse a pasted HTML table or delimited text. For text, tabs take precedence
+ * over commas unless a format is specified.
+ */
+export const parseTable = (
+  input: string | Pick<PasteContent, 'text' | 'html'>,
+  format?: 'tsv' | 'csv',
+): string[][] => {
+  if (typeof input !== 'string' && input.html && typeof DOMParser !== 'undefined') {
+    const table = new DOMParser().parseFromString(input.html, 'text/html').querySelector('table');
+    if (table)
+      return Array.from(table.rows, (row) =>
+        Array.from(row.cells, (cell) => cell.textContent ?? ''),
+      );
+  }
+  const text = typeof input === 'string' ? input : input.text;
+  if (!text) return [];
+  const delimiter = format === 'csv' ? ',' : format === 'tsv' || text.includes('\t') ? '\t' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"' && cell === '') quoted = true;
+    else if (char === delimiter) {
+      row.push(cell);
+      cell = '';
+    } else if (char === '\n' || char === '\r') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      if (char === '\r' && text[i + 1] === '\n') i++;
+    } else cell += char;
+  }
+  if (quoted) throw new FerryError('INVALID_PAYLOAD', 'ferry: unterminated quoted table cell');
+  if (cell || row.length || !/[\r\n]$/.test(text)) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+};
