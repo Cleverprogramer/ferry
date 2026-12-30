@@ -21,6 +21,7 @@ describe('getCapabilities', () => {
       writeText: async () => {},
       readText: async () => '',
       read: async () => [],
+      write: async () => {},
     });
     const itemDesc = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
     Object.defineProperty(globalThis, 'ClipboardItem', {
@@ -31,6 +32,8 @@ describe('getCapabilities', () => {
     expect(caps.asyncWrite).toBe(true);
     expect(caps.asyncRead).toBe(true);
     expect(caps.asyncItems).toBe(true);
+    expect(caps.asyncReadItems).toBe(true);
+    expect(caps.asyncWriteItems).toBe(true);
     expect(typeof caps.execCommand).toBe('boolean'); // happy-dom lacks execCommand
     expect(typeof caps.permissionsApi).toBe('boolean');
     restoreClip();
@@ -44,8 +47,24 @@ describe('getCapabilities', () => {
     expect(caps.asyncWrite).toBe(false);
     expect(caps.asyncRead).toBe(false);
     expect(caps.asyncItems).toBe(false);
+    expect(caps.asyncReadItems).toBe(false);
+    expect(caps.asyncWriteItems).toBe(false);
     // execCommand availability is environment-dependent; flags above cover the regression
     restore();
+  });
+
+  it('distinguishes ClipboardItem read support from write support', () => {
+    const itemDesc = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
+    Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: class {} });
+    const restore = stubNav('clipboard', { read: async () => [] });
+    expect(getCapabilities()).toMatchObject({
+      asyncReadItems: true,
+      asyncWriteItems: false,
+      asyncItems: true,
+    });
+    restore();
+    if (itemDesc) Object.defineProperty(globalThis, 'ClipboardItem', itemDesc);
+    else delete (globalThis as { ClipboardItem?: unknown }).ClipboardItem;
   });
 
   it('treats a missing permissions API as unsupported', () => {

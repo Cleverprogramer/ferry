@@ -202,9 +202,11 @@ Fine-grained support detection — branch on concrete features instead of user a
 
 ```ts
 const caps = getCapabilities();
-// { asyncWrite, asyncRead, asyncItems, execCommand, permissionsApi }
-if (!caps.asyncItems) showToast('Image copy needs a newer browser');
+// { asyncWrite, asyncRead, asyncReadItems, asyncWriteItems, execCommand, permissionsApi }
+if (!caps.asyncWriteItems) showToast('Rich copy needs a newer browser');
 ```
+
+The legacy asyncItems flag remains available as an alias for asyncReadItems. New code should choose the explicit read or write flag.
 
 ### `queryPermission(action?: 'read' | 'write'): Promise<FerryPermissionState>`
 

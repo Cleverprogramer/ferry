@@ -581,7 +581,11 @@ export interface FerryCapabilities {
   asyncWrite: boolean;
   /** navigator.clipboard.readText is available */
   asyncRead: boolean;
-  /** navigator.clipboard.read + ClipboardItem are available (image/file APIs) */
+  /** navigator.clipboard.read + ClipboardItem are available */
+  asyncReadItems: boolean;
+  /** navigator.clipboard.write + ClipboardItem are available */
+  asyncWriteItems: boolean;
+  /** @deprecated Alias for asyncReadItems. Use explicit read/write flags. */
   asyncItems: boolean;
   /** document.execCommand('copy') fallback is available */
   execCommand: boolean;
@@ -595,6 +599,8 @@ export const getCapabilities = (): FerryCapabilities => {
   return {
     asyncWrite: typeof clip?.writeText === 'function',
     asyncRead: typeof clip?.readText === 'function',
+    asyncReadItems: typeof clip?.read === 'function' && typeof ClipboardItem !== 'undefined',
+    asyncWriteItems: typeof clip?.write === 'function' && typeof ClipboardItem !== 'undefined',
     asyncItems: typeof clip?.read === 'function' && typeof ClipboardItem !== 'undefined',
     execCommand: typeof document !== 'undefined' && typeof document.execCommand === 'function',
     permissionsApi: typeof nav?.permissions?.query === 'function',
