@@ -465,7 +465,7 @@ export const copyJson = async (
 
 /**
  * Copies an Element's markup (outerHTML) as rich HTML content, so pasting
- * into rich editors preserves formatting while plain editors get the tags.
+ * into rich editors preserves formatting while plain editors get the text.
  */
 export const copyElement = async (
   element: Element,
@@ -479,7 +479,11 @@ export const copyElement = async (
     throw new FerryError('INVALID_PAYLOAD', 'ferry: copyElement expects a DOM Element');
   }
 
-  return copyToClipboard(element.outerHTML, options);
+  return copyToClipboard(element.outerHTML, {
+    ...options,
+    html: options.html ?? element.outerHTML,
+    text: options.text ?? element.textContent ?? '',
+  });
 };
 
 /**

@@ -126,7 +126,7 @@ await copyJson({ hello: 'world' }, true);
 
 ### `copyElement(element: Element): Promise<void>`
 
-Copies a DOM element's markup (`outerHTML`) as rich HTML content. Rejects with `INVALID_PAYLOAD` for non-elements.
+Copies a DOM element's markup as HTML and its text content as plain text. Optional copy options can override either representation. Rejects with `INVALID_PAYLOAD` for non-elements.
 
 ```ts
 const chart = document.querySelector('#chart');

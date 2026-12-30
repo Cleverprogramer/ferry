@@ -8,17 +8,50 @@ const setClipboard = (value: unknown) => {
   });
 };
 
-afterEach(() => setClipboard(undefined));
+afterEach(() => {
+  setClipboard(undefined);
+  Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: undefined });
+});
 
 describe('copyElement', () => {
-  it('copies the outerHTML of a DOM element as rich content', async () => {
-    const written: string[] = [];
-    setClipboard({ writeText: async (t: string) => void written.push(t) });
+  it('copies HTML and plain text representations by default', async () => {
+    let written: Record<string, Blob> = {};
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: class {
+        constructor(public data: Record<string, Blob>) {}
+      },
+    });
+    setClipboard({
+      writeText: async () => {},
+      write: async (items: Array<{ data: Record<string, Blob> }>) => {
+        written = items[0].data;
+      },
+    });
     const el = document.createElement('div');
     el.innerHTML = '<b>hi</b>';
-
     await copyElement(el);
-    expect(written).toEqual(['<div><b>hi</b></div>']);
+    expect(await written['text/html'].text()).toBe('<div><b>hi</b></div>');
+    expect(await written['text/plain'].text()).toBe('hi');
+  });
+
+  it('respects explicit HTML and text overrides', async () => {
+    let written: Record<string, Blob> = {};
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: class {
+        constructor(public data: Record<string, Blob>) {}
+      },
+    });
+    setClipboard({
+      writeText: async () => {},
+      write: async (items: Array<{ data: Record<string, Blob> }>) => {
+        written = items[0].data;
+      },
+    });
+    await copyElement(document.createElement('div'), { html: '<i>custom</i>', text: 'custom' });
+    expect(await written['text/html'].text()).toBe('<i>custom</i>');
+    expect(await written['text/plain'].text()).toBe('custom');
   });
 
   it('rejects with INVALID_PAYLOAD for non-elements', async () => {
