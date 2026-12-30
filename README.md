@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C7.0_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C7.3_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -164,6 +164,19 @@ helper is also available from `ferry/typed`.
 
 ```ts
 const settings = await readJson<{ theme: string }>();
+```
+
+### Markdown clipboard helpers
+
+`copyMarkdown(markdown, options?)` writes `text/markdown` and `text/plain`
+representations together when rich item writes are available, and otherwise
+writes plain text. `readMarkdown(options?)` prefers `text/markdown`, then
+`text/plain`, then the browser's plain-text read API. Both helpers accept
+`signal` and `timeout` options and are exported from `ferry/typed`.
+
+```ts
+await copyMarkdown('# Release notes');
+const markdown = await readMarkdown();
 ```
 
 ### `readHtml(options?: ReadOptions): Promise<string>`
