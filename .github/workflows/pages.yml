@@ -38,7 +38,7 @@ jobs:
           cp playground/svelte-demo.bundle.js _site/
           cp dist/ferry.global.js _site/
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
