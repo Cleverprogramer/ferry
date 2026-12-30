@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Cleverprogramer/ferry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-![Core bundle](https://img.shields.io/badge/core_gzipped-%3C4_kB-2f81f7)
+![Core bundle](https://img.shields.io/badge/core_gzipped-%3C5_kB-2f81f7)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-85_unit_+_14_e2e-8957e5)
 
@@ -426,3 +426,19 @@ Run `bunx playwright install chromium firefox webkit` followed by
 `bun run test:e2e`. Chromium runs the full clipboard suite. Firefox and WebKit
 run the cross-browser gesture, paste and controlled clipboard tests because
 clipboard permission grants differ across engines.
+
+### Copy and paste tables
+
+`copyTable` writes an HTML table and tab-separated text by default. Choose
+`format: 'csv'` for CSV text. `parseTable` accepts delimited text or the
+result of `parsePaste`. HTML tables are preferred when available.
+
+```ts
+import { copyTable, parsePaste, parseTable } from 'ferry';
+
+await copyTable([['Name', 'Count'], ['Apples', 3]]);
+editor.addEventListener('paste', (event) => {
+  const rows = parseTable(parsePaste(event));
+  console.log(rows);
+});
+```
