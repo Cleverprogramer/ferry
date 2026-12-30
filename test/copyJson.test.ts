@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { copyJson, FerryError } from '../src/index';
+import { copyJson, FerryError, readJson } from '../src/index';
 
 const setClipboard = (value: unknown) => {
   Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -36,5 +36,27 @@ describe('copyJson', () => {
     } catch (err) {
       expect((err as FerryError).code).toBe('INVALID_PAYLOAD');
     }
+  });
+});
+
+describe('readJson', () => {
+  it('parses clipboard JSON with an inferred type', async () => {
+    setClipboard({ readText: async () => '{"a":1,"b":[2,3]}' });
+    const result = await readJson<{ a: number; b: number[] }>();
+    expect(result).toEqual({ a: 1, b: [2, 3] });
+  });
+
+  it('rejects invalid clipboard JSON as INVALID_PAYLOAD', async () => {
+    setClipboard({ readText: async () => '{unfinished' });
+    await expect(readJson()).rejects.toMatchObject({ code: 'INVALID_PAYLOAD' });
+  });
+
+  it('preserves errors from reading the clipboard', async () => {
+    setClipboard({
+      readText: async () => {
+        throw new Error('blocked');
+      },
+    });
+    await expect(readJson()).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
   });
 });

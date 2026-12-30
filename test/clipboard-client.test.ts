@@ -27,6 +27,11 @@ describe('createClipboard', () => {
     install({ readText: async () => 'ready' });
     expect(await client.readText({ timeout: 0 })).toBe('ready');
   });
+  it('applies client defaults to JSON reads', async () => {
+    install({ readText: () => new Promise(() => {}) });
+    const client = createClipboard({ timeout: 15 });
+    await expect(client.readJson()).rejects.toMatchObject({ code: 'ABORTED' });
+  });
   it('preserves rich boolean copy behavior', async () => {
     let html = '';
     Object.defineProperty(globalThis, 'ClipboardItem', {

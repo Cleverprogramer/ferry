@@ -776,6 +776,16 @@ export const parsePaste = (source: ClipboardEvent | DataTransfer | null): PasteC
 export const readText = (options: ReadOptions = {}): Promise<string> =>
   withDeadline(options, (signal) => readTextImpl({ signal }));
 
+/** Read and parse JSON text from the clipboard. */
+export const readJson = async <T = unknown>(options: ReadOptions = {}): Promise<T> => {
+  const text = await readText(options);
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new FerryError('INVALID_PAYLOAD', 'ferry: clipboard text is not valid JSON');
+  }
+};
+
 /** Read HTML with optional cancellation and an overall deadline. */
 export const readHtml = (options: ReadOptions = {}): Promise<string> =>
   withDeadline(options, (signal) => readHtmlImpl({ signal }));
@@ -1038,6 +1048,7 @@ export const createClipboard = (clientOptions: ClipboardClientOptions = {}) => {
       remember(text, html);
     },
     readText: (options: ReadOptions = {}) => readText({ ...defaults, ...options }),
+    readJson: <T = unknown>(options: ReadOptions = {}) => readJson<T>({ ...defaults, ...options }),
     readHtml: (options: ReadOptions = {}) => readHtml({ ...defaults, ...options }),
     readImage: (options: ReadOptions = {}) => readImage({ ...defaults, ...options }),
     readFiles: (options: ReadOptions = {}) => readFiles({ ...defaults, ...options }),

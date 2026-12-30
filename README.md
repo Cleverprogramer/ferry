@@ -156,6 +156,16 @@ Reads the clipboard's current text content. Rejects when reading is unsupported 
 const pasted = await readText({ signal: controller.signal });
 ```
 
+### `readJson<T = unknown>(options?: ReadOptions): Promise<T>`
+
+Reads clipboard text and parses it as JSON. Invalid JSON rejects with
+`INVALID_PAYLOAD`; clipboard permission and support errors are preserved. This
+helper is also available from `ferry/typed`.
+
+```ts
+const settings = await readJson<{ theme: string }>();
+```
+
 ### `readHtml(options?: ReadOptions): Promise<string>`
 
 Reads the clipboard's `text/html` slot (rich paste) — markup copied by ferry's rich path, or the HTML that browsers and docs apps place on the clipboard. Rejects with `UNSUPPORTED` where `ClipboardItem` is unavailable and `INVALID_PAYLOAD` when no html slot is present.
@@ -481,6 +491,7 @@ import { createClipboard } from 'ferry';
 const clipboard = createClipboard({ retries: 2, retryDelay: 100, timeout: 3000 });
 await clipboard.copy('hello');
 const text = await clipboard.readText({ timeout: 1000 });
+const settings = await clipboard.readJson<{ theme: string }>();
 ```
 
 ### Copy a canvas
